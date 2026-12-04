@@ -148,3 +148,32 @@ describe('vertical dimension text', () => {
     expect(text(doc, 'd').rotation).toBeCloseTo(-90)
   })
 })
+
+describe('a dimension with a measured value', () => {
+  const drawn = (extra: object) => text(applyOps(createDocument(), [dimension('m', extra)]), 'm')
+
+  it('reads as nothing more than the length when nothing was measured', () => {
+    expect(drawn({})).toMatchObject({ text: '2500' })
+  })
+
+  it('shows the drawn length, what was measured and the difference, measured minus drawn', () => {
+    expect(drawn({ measured: 2485 })).toMatchObject({ text: '2500 / 2485 (\u221215)' })
+    expect(drawn({ measured: 2510 })).toMatchObject({ text: '2500 / 2510 (+10)' })
+    expect(drawn({ measured: 2500 })).toMatchObject({ text: '2500 / 2500 (\u00b10)' })
+  })
+
+  it('leaves a text the dimension says itself as it is', () => {
+    expect(drawn({ measured: 2485, text: 'Hall' })).toMatchObject({ text: 'Hall' })
+  })
+
+  it('writes all three in the unit and decimals of its style', () => {
+    const doc = applyOps(styled(), [{ op: 'update_node', id: 'd', patch: { measured: 2400 } }])
+    expect(text(doc, 'd')).toMatchObject({ text: '2.50 / 2.40 (\u22120.10)' })
+  })
+
+  it('is kept when the drawing is saved and opened again', () => {
+    const doc = applyOps(createDocument(), [dimension('m', { measured: 2485 })])
+    const again = parseDocument(JSON.parse(serializeDocument(doc)))
+    expect((again.nodes.m as NodeOf<'dimension'>).measured).toBe(2485)
+  })
+})
