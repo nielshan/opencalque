@@ -298,6 +298,8 @@ export const ja: Record<string, string> = {
   "Selection": "選択",
   "Status": "状態",
   "Locked": "ロック",
+  "Measured": "実測値",
+  "Survey": "測量",
   "Visible": "表示",
   "Radii": "半径",
   "Axis to axis": "軸間",

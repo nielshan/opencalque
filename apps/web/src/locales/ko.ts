@@ -298,6 +298,8 @@ export const ko: Record<string, string> = {
   "Selection": "선택",
   "Status": "상태",
   "Locked": "잠김",
+  "Measured": "실측값",
+  "Survey": "실측",
   "Visible": "표시",
   "Radii": "반지름",
   "Axis to axis": "축 간",

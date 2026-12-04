@@ -298,6 +298,8 @@ export const fr: Record<string, string> = {
   "Selection": "Sélection",
   "Status": "État",
   "Locked": "Verrouillé",
+  "Measured": "Mesuré",
+  "Survey": "Relevé",
   "Visible": "Visible",
   "Radii": "Rayons",
   "Axis to axis": "Entre axes",

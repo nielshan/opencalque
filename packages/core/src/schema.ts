@@ -573,6 +573,7 @@ export const NodeSchema = z
         b: Vec2Schema,
         offset: z.number().describe('Signed distance from the measured points to the dimension line.'),
         text: z.string().optional().describe('Replaces the measured value when set.'),
+        measured: z.number().optional().describe('What was measured on site, in mm, to compare with the drawn length. Left out when nothing was measured.'),
         dimensionStyle: Id.optional().describe('The id of the dimension style it is drawn in, among the document\'s "dimensionStyles". It takes what the style defines, except where it gives itself a value.'),
         ...dimensionLook,
       })

@@ -298,6 +298,8 @@ export const es: Record<string, string> = {
   "Selection": "Selección",
   "Status": "Estado",
   "Locked": "Bloqueado",
+  "Measured": "Medido",
+  "Survey": "Levantamiento",
   "Visible": "Visible",
   "Radii": "Radios",
   "Axis to axis": "Entre ejes",

@@ -298,6 +298,8 @@ export const tr: Record<string, string> = {
   "Selection": "Seçim",
   "Status": "Durum",
   "Locked": "Kilitli",
+  "Measured": "Ölçülen",
+  "Survey": "Ölçüm",
   "Visible": "Görünür",
   "Radii": "Yarıçaplar",
   "Axis to axis": "Aksdan aksa",

@@ -298,6 +298,8 @@ export const zh: Record<string, string> = {
   "Selection": "选择",
   "Status": "状态",
   "Locked": "已锁定",
+  "Measured": "实测值",
+  "Survey": "测量",
   "Visible": "可见",
   "Radii": "半径",
   "Axis to axis": "轴到轴",
