@@ -769,7 +769,15 @@ function dimensionPrimitives(node: NodeOf<'dimension'>, drawing?: DrawingSetting
   const gap = scale(n, side * (node.extensionGap ?? 0))
   const overshoot = scale(n, side * size * 0.4)
 
-  const label = dimensionLabel(node, length, drawing)
+  const modelLabel = dimensionLabel(node, length, drawing)
+  // With a measured value (and no text of its own), it reads: drawn / measured (measured minus drawn).
+  const label = (() => {
+    if (node.measured === undefined || node.text) return modelLabel
+    const plain = { ...node, text: undefined, showUnit: false }
+    const off = node.measured - length
+    const sign = off > 0 ? '+' : off < 0 ? '\u2212' : '\u00b1'
+    return `${modelLabel} / ${dimensionLabel({ ...node, text: undefined }, node.measured, drawing)} (${sign}${dimensionLabel(plain, Math.abs(off), drawing)})`
+  })()
   const textWidth = (text: string) => text.length * size * 0.55
   const width = textWidth(label)
   const position = node.textPosition ?? 'above'
