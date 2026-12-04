@@ -171,3 +171,34 @@ describe('an SVG of a part of the drawing', () => {
     expect(whole.maxX).toBeGreaterThan(4100)
   })
 })
+describe('locked walls', () => {
+  const locked = (id: string) => applyEdit(houseDoc(room), [{ op: 'update_node', id, patch: { locked: true } }], registry).doc
+
+  it('refuses to move a locked wall, and changes nothing', async () => {
+    const { host, doc } = hostOf(locked('n'))
+    const before = doc()
+    const move = { op: 'update_node', id: 'n', patch: { a: { x: 0, y: 100 }, b: { x: 4000, y: 100 } } }
+    const result = await runDrawingTool('apply_operations', { operations: [move] }, host)
+    expect(result.isError).toBe(true)
+    expect(result.content).toContain('locked')
+    expect(doc()).toBe(before)
+  })
+
+  it('refuses to remove a locked wall, and to unlock it', async () => {
+    const { host, doc } = hostOf(locked('n'))
+    const before = doc()
+    for (const op of [{ op: 'remove_node', id: 'n' }, { op: 'update_node', id: 'n', patch: { locked: null } }]) {
+      const result = await runDrawingTool('apply_operations', { operations: [op] }, host)
+      expect(result.isError).toBe(true)
+      expect(doc()).toBe(before)
+    }
+  })
+
+  it('still lets an unlocked wall be changed', async () => {
+    const { host, doc } = hostOf(locked('n'))
+    const result = await runDrawingTool('apply_operations', { operations: [{ op: 'update_node', id: 's', patch: { thickness: 250 } }] }, host)
+    expect(result.isError).toBeFalsy()
+    expect(doc().nodes.s).toMatchObject({ thickness: 250 })
+    expect(doc().nodes.n).toMatchObject({ locked: true })
+  })
+})

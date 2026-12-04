@@ -3,6 +3,8 @@ import { childrenOf, componentsOf, layersOf, leavesOf, pagesOf, rootOf, withoutA
 import { opsJsonSchema } from './jsonschema'
 import { controlsOn } from './networks/electrical'
 import { parseOps, type Op } from './ops'
+import { applyEdit } from './edit'
+import { isLocked } from './document'
 import { quantities, type Quantities } from './quantities'
 import type { Registry } from './registry'
 import type { Bounds } from './geometry'
@@ -173,6 +175,19 @@ function areaOf(input: unknown): Bounds | undefined {
   return area && finite(area.minX) && finite(area.minY) && finite(area.maxX) && finite(area.maxY) && area.maxX > area.minX && area.maxY > area.minY ? (area as Bounds) : undefined
 }
 
+/** The ids of walls that are locked in `before` and that `after` has changed or removed. */
+function lockedWallsChanged(before: Document, after: Document): string[] {
+  const changed: string[] = []
+  for (const node of Object.values(before.nodes)) {
+    if (node.type !== 'wall' || !isLocked(before, node)) continue
+    const now = after.nodes[node.id]
+    if (now === node) continue
+    if (now && JSON.stringify(now) === JSON.stringify(node)) continue
+    changed.push(node.id)
+  }
+  return changed
+}
+
 /** Runs one tool on a drawing. Inputs arrive unvalidated (and possibly cut short), so each tool checks its own before acting. */
 export async function runDrawingTool(name: string, given: unknown, host: DrawingHost): Promise<ToolOutcome> {
   const input = (typeof given === 'object' && given !== null ? given : {}) as Record<string, unknown>
@@ -192,6 +207,12 @@ export async function runDrawingTool(name: string, given: unknown, host: Drawing
       let ops: Op[]
       try {
         ops = parseOps(input.operations)
+        const held = lockedWallsChanged(doc, applyEdit(doc, ops, registry).doc)
+        if (held.length > 0) {
+          throw new Error(
+            `The wall${held.length > 1 ? 's' : ''} ${held.map((id) => `"${id}"`).join(', ')} ${held.length > 1 ? 'are' : 'is'} locked and must stay exactly as ${held.length > 1 ? 'they are' : 'it is'}. Leave locked walls out of the operations, and do not make changes that would move them (for example moving a wall that is joined to one of their ends). Locked walls cannot be unlocked here.`,
+          )
+        }
         host.apply(ops)
       } catch (error) {
         return fail(`Nothing was changed. ${(error as Error).message}`, 'invalid-operations')
