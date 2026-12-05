@@ -300,6 +300,7 @@ export const zh: Record<string, string> = {
   "Locked": "已锁定",
   "Measured": "实测值",
   "Survey": "测量",
+  "Tolerance": "公差",
   "Visible": "可见",
   "Radii": "半径",
   "Axis to axis": "轴到轴",

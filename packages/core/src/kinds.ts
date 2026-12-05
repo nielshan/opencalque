@@ -778,6 +778,10 @@ function dimensionPrimitives(node: NodeOf<'dimension'>, drawing?: DrawingSetting
     const sign = off > 0 ? '+' : off < 0 ? '\u2212' : '\u00b1'
     return `${modelLabel} / ${dimensionLabel({ ...node, text: undefined }, node.measured, drawing)} (${sign}${dimensionLabel(plain, Math.abs(off), drawing)})`
   })()
+    // Green when what was measured is within the tolerance of the drawn length, red when it is not.
+  const verdict =
+    node.measured === undefined || node.text ? undefined : Math.abs(node.measured - length) <= (node.tolerance ?? 30) + 1e-6 ? '#1a7f37' : '#cf222e'
+  
   const textWidth = (text: string) => text.length * size * 0.55
   const width = textWidth(label)
   const position = node.textPosition ?? 'above'
@@ -836,7 +840,7 @@ function dimensionPrimitives(node: NodeOf<'dimension'>, drawing?: DrawingSetting
       align: 'center',
       font: node.font,
       own: true,
-      stroke: node.textColor ?? line?.stroke,
+      stroke: verdict ?? node.textColor ?? line?.stroke,
     },
     ...(second === undefined
       ? []

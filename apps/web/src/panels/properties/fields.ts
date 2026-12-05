@@ -203,6 +203,7 @@ export const DIMENSION: FieldSpec[] = [
   { path: 'extension.dash', label: msg('Dashed'), type: 'dash', section: msg('Extension lines') },
   len('extensionGap', msg('Gap'), 0, msg('Extension lines')),
   { ...len('measured', msg('Measured'), undefined, msg('Survey')), optional: true },
+  { ...len('tolerance', msg('Tolerance'), undefined, msg('Survey')), optional: true },
   { path: 'text', label: msg('Override'), type: 'string', section: msg('Text'), optional: true },
   { path: 'font', label: msg('Font'), type: 'string', section: msg('Text'), options: FONTS },
   len('size', msg('Size'), 150, msg('Text')),

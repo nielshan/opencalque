@@ -177,3 +177,24 @@ describe('a dimension with a measured value', () => {
     expect((again.nodes.m as NodeOf<'dimension'>).measured).toBe(2485)
   })
 })
+describe('the colour of a measured dimension', () => {
+  const drawn = (extra: object) => text(applyOps(createDocument(), [dimension('m', extra)]), 'm')
+
+  it('is green within the tolerance, which is 30 mm unless the dimension says otherwise, and red outside it', () => {
+    expect(drawn({ measured: 2485 })).toMatchObject({ stroke: '#1a7f37' })
+    expect(drawn({ measured: 2530 })).toMatchObject({ stroke: '#1a7f37' })
+    expect(drawn({ measured: 2465 })).toMatchObject({ stroke: '#cf222e' })
+  })
+
+  it('goes by the tolerance of the dimension itself', () => {
+    expect(drawn({ measured: 2465, tolerance: 40 })).toMatchObject({ stroke: '#1a7f37' })
+    expect(drawn({ measured: 2495, tolerance: 2 })).toMatchObject({ stroke: '#cf222e' })
+  })
+
+  it('leaves the colour alone when nothing was measured or the dimension has a text of its own', () => {
+    for (const colour of ['#1a7f37', '#cf222e']) {
+      expect(drawn({})).not.toMatchObject({ stroke: colour })
+      expect(drawn({ measured: 2485, text: 'Hall' })).not.toMatchObject({ stroke: colour })
+    }
+  })
+})

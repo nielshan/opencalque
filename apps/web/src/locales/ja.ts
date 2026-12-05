@@ -300,6 +300,7 @@ export const ja: Record<string, string> = {
   "Locked": "ロック",
   "Measured": "実測値",
   "Survey": "測量",
+  "Tolerance": "許容差",
   "Visible": "表示",
   "Radii": "半径",
   "Axis to axis": "軸間",

@@ -300,6 +300,7 @@ export const de: Record<string, string> = {
   "Locked": "Gesperrt",
   "Measured": "Gemessen",
   "Survey": "Aufmaß",
+  "Tolerance": "Toleranz",
   "Visible": "Sichtbar",
   "Radii": "Radien",
   "Axis to axis": "Achse zu Achse",

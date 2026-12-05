@@ -300,6 +300,7 @@ export const tr: Record<string, string> = {
   "Locked": "Kilitli",
   "Measured": "Ölçülen",
   "Survey": "Ölçüm",
+  "Tolerance": "Tolerans",
   "Visible": "Görünür",
   "Radii": "Yarıçaplar",
   "Axis to axis": "Aksdan aksa",
