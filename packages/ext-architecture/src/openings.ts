@@ -121,6 +121,61 @@ export const door: ParametricKind = {
   },
 }
 
+/** The frame of a framed door is this wide down each side, in mm, and its leaf this thick. */
+const FRAME_WIDTH = 50
+const LEAF_THICKNESS = 40
+
+/**
+ * A door drawn as it is built: a frame down each side, right across the wall, and a leaf with a
+ * thickness, swung by its open angle. Otherwise the door's own: its width is that of the frame
+ * outside to outside, so the leaf is as long as what is left between the two frames.
+ */
+export const framedDoor: ParametricKind = {
+  ...door,
+  kind: 'arch.door.framed',
+  label: 'Framed door',
+  params: [
+    WIDTH,
+    HEIGHT(2040),
+    { key: 'sillHeight', label: 'Sill height', type: 'number', default: 0, unit: 'length' },
+    { key: 'type', label: 'Type', type: 'string', default: 'Single', options: ['Single', 'Double'] },
+    { key: 'hinge', label: 'Hinge', type: 'string', default: 'Left', options: ['Left', 'Right'], shown: ({ type }) => type === 'Single' },
+    { key: 'angle', label: 'Open angle', type: 'number', default: 90, unit: 'angle' },
+    OTHER_SIDE,
+  ],
+  build({ width, type, hinge, angle, flip }, env) {
+    const w = atLeast(1, width)
+    const h = (env.wallThickness ?? LOOSE_WALL) / 2
+    const frame = Math.min(FRAME_WIDTH, w / 4)
+    const clear = w - 2 * frame
+    const open = clamp(angle, 5, 180)
+    // A leaf hinged on the +Y face at `hingeX`, `length` long: a rectangle that lies in the wall when shut,
+    // swung by the open angle. `dir` is +1 when it closes towards +X, -1 towards -X.
+    const leaf = (hingeX: number, length: number, dir: 1 | -1): Primitive[] => {
+      const hingePoint = pt(hingeX, h)
+      const closed = dir === 1 ? 0 : 180
+      const opened = closed + dir * open
+      const rad = (opened * Math.PI) / 180
+      const along = pt(Math.cos(rad), Math.sin(rad))
+      const across = pt(-Math.sin(rad) * dir, Math.cos(rad) * dir)
+      const at = (u: number, v: number) => pt(hingeX + along.x * u + across.x * v, h + along.y * u + across.y * v)
+      return [
+        { kind: 'path', points: [at(0, 0), at(length, 0), at(length, -LEAF_THICKNESS), at(0, -LEAF_THICKNESS)], closed: true },
+        line(arcPoints(hingePoint, length, closed, opened), THIN),
+      ]
+    }
+    let prims: Primitive[] = [
+      box(0, -h, frame, h),
+      box(w - frame, -h, w, h),
+      line([pt(frame, -h), pt(w - frame, -h)], THIN),
+      line([pt(frame, h), pt(w - frame, h)], THIN),
+    ]
+    if (type === 'Double') prims.push(...leaf(frame, clear / 2, 1), ...leaf(w - frame, clear / 2, -1))
+    else prims.push(...leaf(frame, clear, 1))
+    if (type !== 'Double' && hinge === 'Right') prims = mirrorAlong(prims, w)
+    return flip ? mirrorAcross(prims) : prims
+  },
+}
 /**
  * The kinds of window: 'Casement' and 'Tilt and turn' open on hinges, a leaf for each pane, opened
  * inside (+Y) by their angle (shut, as before 2.2, at 0); 'Fixed' does not open; 'Sliding' has its

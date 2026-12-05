@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { framedDoor } from '../src/openings'
+
+type Shape = { kind: string; points?: { x: number; y: number }[]; closed?: boolean }
+
+const plan = (props: Record<string, unknown> = {}) =>
+  (framedDoor.build as unknown as (props: Record<string, unknown>, env: Record<string, unknown>) => Shape[])(
+    { width: 1000, type: 'Single', hinge: 'Left', angle: 90, flip: false, ...props },
+    { wallThickness: 300 },
+  )
+const shapes = (props: Record<string, unknown> = {}) => plan(props).filter((p) => p.kind === 'path' && p.closed)
+const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y)
+
+describe('a framed door on the plan', () => {
+  it('has a frame 50 mm wide down each side, right across the wall', () => {
+    const [left, right] = shapes()
+    const xs = (s: Shape) => s.points!.map((p) => p.x)
+    const ys = (s: Shape) => s.points!.map((p) => p.y)
+    expect([Math.min(...xs(left)), Math.max(...xs(left))]).toEqual([0, 50])
+    expect([Math.min(...xs(right)), Math.max(...xs(right))]).toEqual([950, 1000])
+    expect([Math.min(...ys(left)), Math.max(...ys(left))]).toEqual([-150, 150])
+  })
+
+  it('has a leaf 40 mm thick and as long as what is left between the frames', () => {
+    const leaf = shapes()[2].points!
+    expect(dist(leaf[0], leaf[1])).toBeCloseTo(900)
+    expect(dist(leaf[0], leaf[3])).toBeCloseTo(40)
+  })
+
+  it('swings the leaf by the open angle, from the hinge', () => {
+    const open90 = shapes({ angle: 90 })[2].points!
+    expect(open90[1].x).toBeCloseTo(50)
+    expect(open90[1].y).toBeCloseTo(150 + 900)
+    const open45 = shapes({ angle: 45 })[2].points!
+    expect(open45[1].x).toBeCloseTo(50 + 900 * Math.cos(Math.PI / 4))
+    expect(open45[1].y).toBeCloseTo(150 + 900 * Math.sin(Math.PI / 4))
+  })
+
+  it('hangs the leaf on the other side when the hinge is on the right', () => {
+    const leaf = shapes({ hinge: 'Right', angle: 90 })[2].points!
+    expect(leaf[0].x).toBeCloseTo(950)
+    expect(leaf[1].x).toBeCloseTo(950)
+  })
+
+  it('has two leaves of half what is left between the frames when it is double', () => {
+    const [, , one, two] = shapes({ type: 'Double' })
+    expect(dist(one.points![0], one.points![1])).toBeCloseTo(450)
+    expect(dist(two.points![0], two.points![1])).toBeCloseTo(450)
+  })
+})
