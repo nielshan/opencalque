@@ -13,7 +13,7 @@ import { standardRegistry } from '../src'
 /** The kinds that are not put against a wall, by why. Everything else that ships must say `mount`. */
 const NOT_AGAINST_WALLS: Record<string, string[]> = {
   // In a wall, by their own snap (`snapOpeningToWall`), not against its face.
-  'in a wall': ['arch.door', 'arch.window'],
+  'in a wall': ['arch.door', 'arch.door.framed', 'arch.window'],
   'standing in the room': ['arch.stair', 'arch.stair.l', 'arch.stair.u', 'arch.stair.spiral', 'arch.chair', 'arch.chair.high', 'arch.officechair', 'furn.table'],
   // Its two backs go against two walls, which a snap to one cannot put it against.
   'in a corner': ['arch.sofa.corner'],
