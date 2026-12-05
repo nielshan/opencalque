@@ -48,3 +48,26 @@ describe('a framed door on the plan', () => {
     expect(dist(two.points![0], two.points![1])).toBeCloseTo(450)
   })
 })
+
+describe('the two leaves of a framed double door', () => {
+  const lengths = (props: Record<string, unknown>) => {
+    const [, , one, two] = shapes({ type: 'Double', ...props })
+    return [dist(one.points![0], one.points![1]), dist(two.points![0], two.points![1])]
+  }
+
+  it('can be of different widths, the right one having what the left one leaves', () => {
+    const [left, right] = lengths({ firstLeaf: 600 })
+    expect(left).toBeCloseTo(600)
+    expect(right).toBeCloseTo(300)
+  })
+
+  it('are alike when no width is asked for', () => {
+    expect(lengths({ firstLeaf: 0 })).toEqual([expect.closeTo(450), expect.closeTo(450)])
+  })
+
+  it('leave neither narrower than 100 mm', () => {
+    const [left, right] = lengths({ firstLeaf: 5000 })
+    expect(left).toBeCloseTo(800)
+    expect(right).toBeCloseTo(100)
+  })
+})

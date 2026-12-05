@@ -126,6 +126,19 @@ const FRAME_WIDTH = 50
 const LEAF_THICKNESS = 40
 
 /**
+ * How a framed door's width goes: the frame down each side, and between them the leaves. A double
+ * door's left leaf is as wide as asked (`firstLeaf`), the right one has what is left; asked for
+ * nothing (0), they are alike. Neither is left narrower than 100 mm.
+ */
+const leafSplit = (w: number, firstLeaf: unknown) => {
+  const frame = Math.min(FRAME_WIDTH, w / 4)
+  const clear = w - 2 * frame
+  const asked = Number(firstLeaf) || 0
+  const first = asked > 0 ? clamp(asked, Math.min(100, clear / 2), Math.max(clear - 100, clear / 2)) : clear / 2
+  return { frame, clear, first, second: clear - first }
+}
+
+/**
  * A door drawn as it is built: a frame down each side, right across the wall, and a leaf with a
  * thickness, swung by its open angle. Otherwise the door's own: its width is that of the frame
  * outside to outside, so the leaf is as long as what is left between the two frames.
@@ -141,13 +154,13 @@ export const framedDoor: ParametricKind = {
     { key: 'type', label: 'Type', type: 'string', default: 'Single', options: ['Single', 'Double'] },
     { key: 'hinge', label: 'Hinge', type: 'string', default: 'Left', options: ['Left', 'Right'], shown: ({ type }) => type === 'Single' },
     { key: 'angle', label: 'Open angle', type: 'number', default: 90, unit: 'angle' },
+    { key: 'firstLeaf', label: 'Left leaf width (0 = half)', type: 'number', default: 0, unit: 'length', shown: ({ type }) => type === 'Double' },
     OTHER_SIDE,
   ],
-  build({ width, type, hinge, angle, flip }, env) {
+  build({ width, type, hinge, angle, firstLeaf, flip }, env) {
     const w = atLeast(1, width)
     const h = (env.wallThickness ?? LOOSE_WALL) / 2
-    const frame = Math.min(FRAME_WIDTH, w / 4)
-    const clear = w - 2 * frame
+    const { frame, clear, first, second } = leafSplit(w, firstLeaf)
     const open = clamp(angle, 5, 180)
     // A leaf hinged on the +Y face at `hingeX`, `length` long: a rectangle that lies in the wall when shut,
     // swung by the open angle. `dir` is +1 when it closes towards +X, -1 towards -X.
@@ -170,12 +183,27 @@ export const framedDoor: ParametricKind = {
       line([pt(frame, -h), pt(w - frame, -h)], THIN),
       line([pt(frame, h), pt(w - frame, h)], THIN),
     ]
-    if (type === 'Double') prims.push(...leaf(frame, clear / 2, 1), ...leaf(w - frame, clear / 2, -1))
+    if (type === 'Double') prims.push(...leaf(frame, first, 1), ...leaf(w - frame, second, -1))
     else prims.push(...leaf(frame, clear, 1))
     if (type !== 'Double' && hinge === 'Right') prims = mirrorAlong(prims, w)
     return flip ? mirrorAcross(prims) : prims
   },
+  // Seen from in front, as the door's own, but the two leaves of a double door meet where they do.
+  front({ width, height, type, hinge, sillHeight, firstLeaf }) {
+    const w = atLeast(1, width)
+    const bottom = -Math.max(0, Number(sillHeight) || 0) || 0
+    const top = bottom - atLeast(1, height)
+    const prims: Primitive[] = [outline([pt(0, bottom), pt(w, bottom), pt(w, top), pt(0, top)])]
+    const handle = (x: number, toward: 1 | -1) => line([pt(x, bottom - 1000), pt(x + toward * 100, bottom - 1000)], HEAVY)
+    if (type === 'Double') {
+      const meet = leafSplit(w, firstLeaf)
+      const x = meet.frame + meet.first
+      prims.push(line([pt(x, bottom), pt(x, top)], THIN), handle(x - 80, -1), handle(x + 80, 1))
+    } else prims.push(hinge === 'Right' ? handle(80, 1) : handle(w - 80, -1))
+    return prims
+  },
 }
+
 /**
  * The kinds of window: 'Casement' and 'Tilt and turn' open on hinges, a leaf for each pane, opened
  * inside (+Y) by their angle (shut, as before 2.2, at 0); 'Fixed' does not open; 'Sliding' has its

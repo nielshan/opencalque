@@ -196,7 +196,13 @@ export function doorSolids(props: Props, env: BuildEnv): KindSolid[] {
   const rail = (x0: number, x1: number): KindSolid => ({ outline: box(x0, h + PROUD + 5, x1, h + PROUD + 60), bottom: t + over, top: t + over + 40, finish: 'metal' })
   const face = h + PROUD + 50
   if (type === 'Single') out.push(...leaf(jamb, w - 2 * jamb, 1))
-  else if (type === 'Double') out.push(...leaf(jamb, w / 2 - jamb, 1), ...leaf(w - jamb, w / 2 - jamb, -1))
+   else if (type === 'Double') {
+    // A framed door can say how wide its left leaf is (`firstLeaf`); without it the two are alike.
+    const clear = w - 2 * jamb
+    const asked = Number(props.firstLeaf) || 0
+    const first = asked > 0 ? clamp(asked, Math.min(100, clear / 2), Math.max(clear - 100, clear / 2)) : clear / 2
+    out.push(...leaf(jamb, first, 1), ...leaf(w - jamb, clear - first, -1))
+  }
   else if (type === 'Sliding on wall') out.push(...hung(0, w), rail(-over, 2 * w + over), grip(80, face, 1, s + 900, s + 1150))
   else if (type === 'Double sliding on wall')
     out.push(...hung(0, w / 2), ...hung(w / 2, w), rail(-w / 2 - over, (3 * w) / 2 + over), grip(w / 2 - 80, face, 1, s + 900, s + 1150), grip(w / 2 + 80, face, 1, s + 900, s + 1150))
