@@ -148,3 +148,53 @@ describe('vertical dimension text', () => {
     expect(text(doc, 'd').rotation).toBeCloseTo(-90)
   })
 })
+
+describe('a dimension with a measured value', () => {
+  const drawn = (extra: object) => text(applyOps(createDocument(), [dimension('m', extra)]), 'm')
+
+  it('reads as nothing more than the length when nothing was measured', () => {
+    expect(drawn({})).toMatchObject({ text: '2500' })
+  })
+
+  it('shows the drawn length, what was measured and the difference, measured minus drawn', () => {
+    expect(drawn({ measured: 2485 })).toMatchObject({ text: '2500 / 2485 (\u221215)' })
+    expect(drawn({ measured: 2510 })).toMatchObject({ text: '2500 / 2510 (+10)' })
+    expect(drawn({ measured: 2500 })).toMatchObject({ text: '2500 / 2500 (\u00b10)' })
+  })
+
+  it('leaves a text the dimension says itself as it is', () => {
+    expect(drawn({ measured: 2485, text: 'Hall' })).toMatchObject({ text: 'Hall' })
+  })
+
+  it('writes all three in the unit and decimals of its style', () => {
+    const doc = applyOps(styled(), [{ op: 'update_node', id: 'd', patch: { measured: 2400 } }])
+    expect(text(doc, 'd')).toMatchObject({ text: '2.50 / 2.40 (\u22120.10)' })
+  })
+
+  it('is kept when the drawing is saved and opened again', () => {
+    const doc = applyOps(createDocument(), [dimension('m', { measured: 2485 })])
+    const again = parseDocument(JSON.parse(serializeDocument(doc)))
+    expect((again.nodes.m as NodeOf<'dimension'>).measured).toBe(2485)
+  })
+})
+describe('the colour of a measured dimension', () => {
+  const drawn = (extra: object) => text(applyOps(createDocument(), [dimension('m', extra)]), 'm')
+
+  it('is green within the tolerance, which is 30 mm unless the dimension says otherwise, and red outside it', () => {
+    expect(drawn({ measured: 2485 })).toMatchObject({ stroke: '#1a7f37' })
+    expect(drawn({ measured: 2530 })).toMatchObject({ stroke: '#1a7f37' })
+    expect(drawn({ measured: 2465 })).toMatchObject({ stroke: '#cf222e' })
+  })
+
+  it('goes by the tolerance of the dimension itself', () => {
+    expect(drawn({ measured: 2465, tolerance: 40 })).toMatchObject({ stroke: '#1a7f37' })
+    expect(drawn({ measured: 2495, tolerance: 2 })).toMatchObject({ stroke: '#cf222e' })
+  })
+
+  it('leaves the colour alone when nothing was measured or the dimension has a text of its own', () => {
+    for (const colour of ['#1a7f37', '#cf222e']) {
+      expect(drawn({})).not.toMatchObject({ stroke: colour })
+      expect(drawn({ measured: 2485, text: 'Hall' })).not.toMatchObject({ stroke: colour })
+    }
+  })
+})
