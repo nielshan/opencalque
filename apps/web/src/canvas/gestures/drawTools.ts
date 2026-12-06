@@ -208,6 +208,8 @@ function chained(doc: Document, chain: DimensionChain | undefined, node: NodeInp
   return { ops: [...made.ops, add(made.groupId)], group: made.groupId }
 }
 
+// How far, in mm, each dimension from one zero point stands beyond the one before it.
+const BASELINE_STEP = 400
 /** The two-point tools: the first click starts a shape, the next finishes it (and, for a dimension, a third places its line). */
 export const drawDown: Press = (c, e, at, world) => {
   const s = get()
@@ -224,6 +226,7 @@ export const drawDown: Press = (c, e, at, world) => {
     const chain = { first: g.chain?.first ?? g.id, group: placed.group }
     const mode = usePrefs.getState().dimensionMode
     if (mode === 'line' && dist(g.a, g.b) > 1e-6) c.gesture = { kind: 'chain', id: newId(), last: g.b, from: g.a, dir: norm(sub(g.b, g.a)), line, chain }
+    else if (mode === 'baseline' && dist(g.a, g.b) > 1e-6) c.gesture = { kind: 'chain', id: newId(), last: g.a, from: g.a, dir: norm(sub(g.b, g.a)), line: line + Math.sign(line || 1) * BASELINE_STEP, chain }
     else if (mode === 'corners') c.gesture = { kind: 'draw', id: newId(), start: g.b, press: null, origin: g.b, segments: g.segments + 1, since: performance.now(), chain }
     else c.gesture = { kind: 'idle' }
   } else if (g.kind === 'chain') {
@@ -236,7 +239,9 @@ export const drawDown: Press = (c, e, at, world) => {
     const placed = chained(s.base ?? s.doc, g.chain, shape('dimension', g.id, link.a, link.b, link.offset))
     if (preview(placed.ops)) commit()
     else cancel()
-    c.gesture = { ...g, id: newId(), last: p, chain: { ...g.chain, group: placed.group ?? g.chain.group } }
+    const chain = { ...g.chain, group: placed.group ?? g.chain.group }
+    // From one zero point each next dimension stands further out than the last; otherwise it goes on from where this one ended.
+    c.gesture = usePrefs.getState().dimensionMode === 'baseline' ? { ...g, id: newId(), line: g.line + Math.sign(g.line || 1) * BASELINE_STEP, chain } : { ...g, id: newId(), last: p, chain }
   } else if (g.kind === 'arc') {
     finishArc(c, g, world, e)
   } else if (g.kind === 'draw') {

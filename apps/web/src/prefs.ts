@@ -61,7 +61,7 @@ export interface Prefs {
    * next on the first one's line, a click for each ('line'); or it chains each from where the last
    * ended, its own end and its own line, so that a chain can turn a corner ('corners').
    */
-  dimensionMode: 'single' | 'line' | 'corners'
+  dimensionMode: 'single' | 'line' | 'corners' | 'baseline'
   /** Whether exports and prints carry the marks drawn on the plan to work with (the eyes of viewpoints, the lines of views): the export window's Viewpoints and view lines. */
   exportMarks: boolean
   /**
