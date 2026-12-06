@@ -1559,6 +1559,8 @@ export const ko: Record<string, string> = {
   "Click two points, then click again to set how far the dimension line stands off. In a chain (chosen in the bar above the tools), the next dimension starts where the last one ended: click its end, then where its line goes, until you click the last point again or press Esc. These settings apply to the dimensions you draw next.": "두 점을 클릭한 다음 한 번 더 클릭해 치수선의 간격을 정합니다. 연속 치수(도구 위 막대에서 선택)에서는 다음 치수가 앞 치수가 끝난 곳에서 시작합니다. 그 끝을 클릭한 뒤 치수선이 놓일 곳을 클릭하며, 마지막 점을 다시 클릭하거나 Esc를 누르면 끝납니다. 이 설정은 다음에 그리는 치수에 적용됩니다.",
   "Single": "단일",
   "Chain": "연속",
+  "Baseline": "영점 기준",
+  "Each dimension is measured from the first point, the zero, with its line further out than the last: a click for each point, until you click the zero again or press Esc": "모든 치수는 첫 번째 점(영점)에서 측정하며 치수선은 앞의 것보다 바깥에 놓입니다. 점마다 한 번씩 클릭하고, 영점을 다시 클릭하거나 Esc를 눌러 끝냅니다",
   "One dimension at a time: two points, then where its line goes": "치수를 하나씩: 두 점, 그다음 치수선이 놓일 곳",
   "Each dimension starts where the last one ended: its end, then where its line goes, until you click the last point again or press Esc": "각 치수는 앞 치수가 끝난 곳에서 시작합니다: 그 끝, 그다음 치수선이 놓일 곳. 마지막 점을 다시 클릭하거나 Esc를 누르면 끝납니다",
   "Dimension chain": "연속 치수",

@@ -1559,6 +1559,8 @@ export const de: Record<string, string> = {
   "Click two points, then click again to set how far the dimension line stands off. In a chain (chosen in the bar above the tools), the next dimension starts where the last one ended: click its end, then where its line goes, until you click the last point again or press Esc. These settings apply to the dimensions you draw next.": "Klicken Sie zwei Punkte und dann noch einmal, um den Abstand der Maßlinie festzulegen. In einer Kette (in der Leiste über den Werkzeugen gewählt) beginnt das nächste Maß, wo das letzte endete: Klicken Sie sein Ende und dann, wo seine Linie liegt, bis Sie den letzten Punkt erneut anklicken oder Esc drücken. Diese Einstellungen gelten für die Maße, die Sie als Nächstes zeichnen.",
   "Single": "Einzeln",
   "Chain": "Kette",
+  "Baseline": "Ab Null",
+  "Each dimension is measured from the first point, the zero, with its line further out than the last: a click for each point, until you click the zero again or press Esc": "Jedes Maß wird vom ersten Punkt, dem Nullpunkt, aus gemessen, seine Linie weiter außen als die letzte: ein Klick für jeden Punkt, bis Sie den Nullpunkt erneut anklicken oder Esc drücken",
   "One dimension at a time: two points, then where its line goes": "Ein Maß nach dem anderen: zwei Punkte, dann wo seine Linie liegt",
   "Each dimension starts where the last one ended: its end, then where its line goes, until you click the last point again or press Esc": "Jedes Maß beginnt, wo das letzte endete: sein Ende, dann wo seine Linie liegt, bis Sie den letzten Punkt erneut anklicken oder Esc drücken",
   "Dimension chain": "Maßkette",

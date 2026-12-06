@@ -1559,6 +1559,8 @@ export const ja: Record<string, string> = {
   "Click two points, then click again to set how far the dimension line stands off. In a chain (chosen in the bar above the tools), the next dimension starts where the last one ended: click its end, then where its line goes, until you click the last point again or press Esc. These settings apply to the dimensions you draw next.": "2 点をクリックし、もう一度クリックして寸法線の離れ具合を決めます。連続寸法（ツールの上のバーで選択）では、次の寸法は前の寸法が終わった点から始まります。その終わりをクリックし、次に寸法線の位置をクリックします。最後の点をもう一度クリックするか Esc キーで終わります。これらの設定は次に描く寸法に適用されます。",
   "Single": "単独",
   "Chain": "連続",
+  "Baseline": "ゼロ点から",
+  "Each dimension is measured from the first point, the zero, with its line further out than the last: a click for each point, until you click the zero again or press Esc": "寸法はすべて最初の点（ゼロ点）から測り、寸法線は前のものより外側に置かれます。測りたい点を順にクリックし、ゼロ点をもう一度クリックするか Esc キーで終了します",
   "One dimension at a time: two points, then where its line goes": "寸法を 1 つずつ：2 点、次に寸法線の位置",
   "Each dimension starts where the last one ended: its end, then where its line goes, until you click the last point again or press Esc": "各寸法は前の寸法が終わった点から始まります：その終わり、次に寸法線の位置。最後の点をもう一度クリックするか Esc キーで終わります",
   "Dimension chain": "連続寸法",

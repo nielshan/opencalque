@@ -1559,6 +1559,8 @@ export const tr: Record<string, string> = {
   "Click two points, then click again to set how far the dimension line stands off. In a chain (chosen in the bar above the tools), the next dimension starts where the last one ended: click its end, then where its line goes, until you click the last point again or press Esc. These settings apply to the dimensions you draw next.": "İki noktaya tıklayın, ardından ölçü çizgisinin ne kadar uzakta duracağını belirlemek için yeniden tıklayın. Zincirde (araçların üstündeki çubukta seçilir) sonraki ölçü öncekinin bittiği yerden başlar: sonuna, ardından çizgisinin duracağı yere tıklayın; son noktaya yeniden tıklayana veya Esc tuşuna basana kadar. Bu ayarlar bundan sonra çizeceğiniz ölçülere uygulanır.",
   "Single": "Tek",
   "Chain": "Zincir",
+  "Baseline": "Sıfırdan",
+  "Each dimension is measured from the first point, the zero, with its line further out than the last: a click for each point, until you click the zero again or press Esc": "Her ölçü ilk noktadan, yani sıfırdan ölçülür, çizgisi bir öncekinden daha dışarıda durur: her nokta için bir tıklama, sıfıra yeniden tıklayana ya da Esc tuşuna basana kadar",
   "One dimension at a time: two points, then where its line goes": "Her seferinde bir ölçü: iki nokta, ardından çizgisinin duracağı yer",
   "Each dimension starts where the last one ended: its end, then where its line goes, until you click the last point again or press Esc": "Her ölçü öncekinin bittiği yerden başlar: sonu, ardından çizgisinin duracağı yer; son noktaya yeniden tıklayana veya Esc tuşuna basana kadar",
   "Dimension chain": "Ölçü zinciri",

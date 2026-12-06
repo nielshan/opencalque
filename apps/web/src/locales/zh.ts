@@ -1559,6 +1559,8 @@ export const zh: Record<string, string> = {
   "Click two points, then click again to set how far the dimension line stands off. In a chain (chosen in the bar above the tools), the next dimension starts where the last one ended: click its end, then where its line goes, until you click the last point again or press Esc. These settings apply to the dimensions you draw next.": "点击两个点，再点击一次设置尺寸线离开的距离。连续标注时（在工具上方的栏中选择），下一个尺寸从上一个尺寸结束处开始：点击它的终点，再点击尺寸线的位置，直到再次点击最后一个点或按 Esc。这些设置适用于接下来绘制的尺寸。",
   "Single": "单个",
   "Chain": "连续",
+  "Baseline": "自零点",
+  "Each dimension is measured from the first point, the zero, with its line further out than the last: a click for each point, until you click the zero again or press Esc": "每个标注都从第一个点（零点）量起，标注线比上一个更靠外：每个点点击一次，直到再次点击零点或按 Esc",
   "One dimension at a time: two points, then where its line goes": "一次一个尺寸：两个点，然后是尺寸线的位置",
   "Each dimension starts where the last one ended: its end, then where its line goes, until you click the last point again or press Esc": "每个尺寸从上一个尺寸结束处开始：它的终点，然后是尺寸线的位置，直到再次点击最后一个点或按 Esc",
   "Dimension chain": "连续标注",

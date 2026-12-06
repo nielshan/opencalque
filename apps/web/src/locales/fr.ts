@@ -1559,6 +1559,8 @@ export const fr: Record<string, string> = {
   "Click two points, then click again to set how far the dimension line stands off. In a chain (chosen in the bar above the tools), the next dimension starts where the last one ended: click its end, then where its line goes, until you click the last point again or press Esc. These settings apply to the dimensions you draw next.": "Cliquez deux points, puis cliquez encore pour régler la distance de la ligne de cote. En chaîne (au choix dans la barre au-dessus des outils), la cote suivante part de là où la dernière s'arrête : cliquez sa fin, puis l'endroit de sa ligne, jusqu'à ce que vous cliquiez de nouveau le dernier point ou appuyiez sur Échap. Ces réglages s'appliquent aux prochaines cotes dessinées.",
   "Single": "Simple",
   "Chain": "En chaîne",
+  "Baseline": "Depuis zéro",
+  "Each dimension is measured from the first point, the zero, with its line further out than the last: a click for each point, until you click the zero again or press Esc": "Chaque cote est mesurée depuis le premier point, le zéro, sa ligne plus loin que la précédente : un clic par point, jusqu’à ce que vous cliquiez de nouveau sur le zéro ou appuyiez sur Échap",
   "One dimension at a time: two points, then where its line goes": "Une cote à la fois : deux points, puis l'endroit de sa ligne",
   "Each dimension starts where the last one ended: its end, then where its line goes, until you click the last point again or press Esc": "Chaque cote part de là où la dernière s'arrête : sa fin, puis l'endroit de sa ligne, jusqu'à ce que vous cliquiez de nouveau le dernier point ou appuyiez sur Échap",
   "Dimension chain": "Chaîne de cotes",
