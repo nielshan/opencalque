@@ -1561,7 +1561,7 @@ export const ja: Record<string, string> = {
   "Single": "単独",
   "Chain": "連続",
   "Baseline": "ゼロ点から",
-  "Each dimension is measured from the first point, the zero, with its line further out than the last: a click for each point, until you click the zero again or press Esc": "寸法はすべて最初の点（ゼロ点）から測り、寸法線は前のものより外側に置かれます。測りたい点を順にクリックし、ゼロ点をもう一度クリックするか Esc キーで終了します",
+  "Click the zero, then the first point, then where its line goes. After that click each further point: every dimension is measured from the zero, its line further out than the last, until you click the zero again or press Esc": "ゼロ点、最初の点、その寸法線を置く位置の順にクリックします。その後は次の点を順にクリックします。寸法はすべてゼロ点から測り、寸法線は前のものより外側に置かれます。ゼロ点をもう一度クリックするか Esc キーで終了します",
   "One dimension at a time: two points, then where its line goes": "寸法を 1 つずつ：2 点、次に寸法線の位置",
   "Each dimension starts where the last one ended: its end, then where its line goes, until you click the last point again or press Esc": "各寸法は前の寸法が終わった点から始まります：その終わり、次に寸法線の位置。最後の点をもう一度クリックするか Esc キーで終わります",
   "Dimension chain": "連続寸法",

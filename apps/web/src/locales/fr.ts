@@ -1561,7 +1561,7 @@ export const fr: Record<string, string> = {
   "Single": "Simple",
   "Chain": "En chaîne",
   "Baseline": "Depuis zéro",
-  "Each dimension is measured from the first point, the zero, with its line further out than the last: a click for each point, until you click the zero again or press Esc": "Chaque cote est mesurée depuis le premier point, le zéro, sa ligne plus loin que la précédente : un clic par point, jusqu’à ce que vous cliquiez de nouveau sur le zéro ou appuyiez sur Échap",
+  "Click the zero, then the first point, then where its line goes. After that click each further point: every dimension is measured from the zero, its line further out than the last, until you click the zero again or press Esc": "Cliquez sur le zéro, puis sur le premier point, puis là où passera sa ligne. Cliquez ensuite sur chaque point suivant : chaque cote est mesurée depuis le zéro, sa ligne plus loin que la précédente, jusqu’à ce que vous cliquiez de nouveau sur le zéro ou appuyiez sur Échap",
   "One dimension at a time: two points, then where its line goes": "Une cote à la fois : deux points, puis l'endroit de sa ligne",
   "Each dimension starts where the last one ended: its end, then where its line goes, until you click the last point again or press Esc": "Chaque cote part de là où la dernière s'arrête : sa fin, puis l'endroit de sa ligne, jusqu'à ce que vous cliquiez de nouveau le dernier point ou appuyiez sur Échap",
   "Dimension chain": "Chaîne de cotes",

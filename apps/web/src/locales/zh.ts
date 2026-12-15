@@ -1561,7 +1561,7 @@ export const zh: Record<string, string> = {
   "Single": "单个",
   "Chain": "连续",
   "Baseline": "自零点",
-  "Each dimension is measured from the first point, the zero, with its line further out than the last: a click for each point, until you click the zero again or press Esc": "每个标注都从第一个点（零点）量起，标注线比上一个更靠外：每个点点击一次，直到再次点击零点或按 Esc",
+  "Click the zero, then the first point, then where its line goes. After that click each further point: every dimension is measured from the zero, its line further out than the last, until you click the zero again or press Esc": "依次点击零点、第一个点和它的标注线位置。之后每点击一个点：每个标注都从零点量起，标注线比上一个更靠外，直到再次点击零点或按 Esc",
   "One dimension at a time: two points, then where its line goes": "一次一个尺寸：两个点，然后是尺寸线的位置",
   "Each dimension starts where the last one ended: its end, then where its line goes, until you click the last point again or press Esc": "每个尺寸从上一个尺寸结束处开始：它的终点，然后是尺寸线的位置，直到再次点击最后一个点或按 Esc",
   "Dimension chain": "连续标注",

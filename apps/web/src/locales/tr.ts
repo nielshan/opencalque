@@ -1561,7 +1561,7 @@ export const tr: Record<string, string> = {
   "Single": "Tek",
   "Chain": "Zincir",
   "Baseline": "Sıfırdan",
-  "Each dimension is measured from the first point, the zero, with its line further out than the last: a click for each point, until you click the zero again or press Esc": "Her ölçü ilk noktadan, yani sıfırdan ölçülür, çizgisi bir öncekinden daha dışarıda durur: her nokta için bir tıklama, sıfıra yeniden tıklayana ya da Esc tuşuna basana kadar",
+  "Click the zero, then the first point, then where its line goes. After that click each further point: every dimension is measured from the zero, its line further out than the last, until you click the zero again or press Esc": "Önce sıfır noktasına, sonra ilk noktaya, sonra da çizgisinin geçeceği yere tıklayın. Ardından her yeni noktaya tıklayın: her ölçü sıfırdan ölçülür, çizgisi bir öncekinden daha dışarıda durur; sıfıra yeniden tıklayana ya da Esc tuşuna basana kadar",
   "One dimension at a time: two points, then where its line goes": "Her seferinde bir ölçü: iki nokta, ardından çizgisinin duracağı yer",
   "Each dimension starts where the last one ended: its end, then where its line goes, until you click the last point again or press Esc": "Her ölçü öncekinin bittiği yerden başlar: sonu, ardından çizgisinin duracağı yer; son noktaya yeniden tıklayana veya Esc tuşuna basana kadar",
   "Dimension chain": "Ölçü zinciri",

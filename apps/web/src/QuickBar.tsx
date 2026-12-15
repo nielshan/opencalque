@@ -204,7 +204,7 @@ export function QuickBar() {
               { value: 'single', word: t('Single'), title: t('One dimension at a time: two points, then where its line goes') },
               { value: 'line', word: t('In line'), title: t('Each dimension starts where the last one ended, on the line of the first: a click for each point, until you click the last point again or press Esc') },
               { value: 'corners', word: t('Chain'), title: t('Each dimension starts where the last one ended: its end, then where its line goes, until you click the last point again or press Esc') },
-              { value: 'baseline', word: t('Baseline'), title: t('Each dimension is measured from the first point, the zero, with its line further out than the last: a click for each point, until you click the zero again or press Esc') },
+              { value: 'baseline', word: t('Baseline'), title: t('Click the zero, then the first point, then where its line goes. After that click each further point: every dimension is measured from the zero, its line further out than the last, until you click the zero again or press Esc') },
             ]}
           />
         )}
