@@ -575,6 +575,7 @@ export const NodeSchema = z
         text: z.string().optional().describe('Replaces the measured value when set.'),
         measured: z.number().optional().describe('What was measured on site, in mm, to compare with the drawn length. Left out when nothing was measured.'),
         tolerance: z.number().nonnegative().optional().describe('How far, in mm, a measured value may be from the drawn length and still be within tolerance: the text is green within it and red outside it. 30 when left out.'),
+        comment: z.string().optional().describe('What the surveyor wrote about the measurement on site. It is not drawn.'),
         dimensionStyle: Id.optional().describe('The id of the dimension style it is drawn in, among the document\'s "dimensionStyles". It takes what the style defines, except where it gives itself a value.'),
         ...dimensionLook,
       })

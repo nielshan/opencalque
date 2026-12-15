@@ -301,6 +301,7 @@ export const es: Record<string, string> = {
   "Measured": "Medido",
   "Survey": "Levantamiento",
   "Tolerance": "Tolerancia",
+  "Comment": "Comentario",
   "Visible": "Visible",
   "Radii": "Radios",
   "Axis to axis": "Entre ejes",

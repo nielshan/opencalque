@@ -301,6 +301,7 @@ export const ja: Record<string, string> = {
   "Measured": "実測値",
   "Survey": "測量",
   "Tolerance": "許容差",
+  "Comment": "コメント",
   "Visible": "表示",
   "Radii": "半径",
   "Axis to axis": "軸間",

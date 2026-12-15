@@ -301,6 +301,7 @@ export const ko: Record<string, string> = {
   "Measured": "실측값",
   "Survey": "실측",
   "Tolerance": "허용 오차",
+  "Comment": "메모",
   "Visible": "표시",
   "Radii": "반지름",
   "Axis to axis": "축 간",

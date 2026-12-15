@@ -301,6 +301,7 @@ export const tr: Record<string, string> = {
   "Measured": "Ölçülen",
   "Survey": "Ölçüm",
   "Tolerance": "Tolerans",
+  "Comment": "Yorum",
   "Visible": "Görünür",
   "Radii": "Yarıçaplar",
   "Axis to axis": "Aksdan aksa",

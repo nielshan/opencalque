@@ -301,6 +301,7 @@ export const zh: Record<string, string> = {
   "Measured": "实测值",
   "Survey": "测量",
   "Tolerance": "公差",
+  "Comment": "备注",
   "Visible": "可见",
   "Radii": "半径",
   "Axis to axis": "轴到轴",
