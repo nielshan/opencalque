@@ -1424,7 +1424,10 @@ def help_block(c, kind, y):
     c.setFont("Helvetica-Bold", 10)
     c.drawString(MARGIN, y, T("how_to"))
     c.setFont("Helvetica", 9)
-    for ln in TEXTS[LANG]["help_" + kind]:
+    lines = list(TEXTS[LANG]["help_" + kind])
+    if kind == "doervindue" and not OPTS.get("uden_hoejde"):
+        lines[-1] += " " + T("help_height")
+    for ln in lines:
         for part in wrap(c, ln, "Helvetica", 9, CONTENT_W):
             y -= 4.5 * mm
             c.drawString(MARGIN, y, part)
@@ -1719,7 +1722,7 @@ def opening_block(c, world, rooms, o, top, box_h, row_h, compact, gap_after):
     parts = []
     if a or b:
         parts.append(T("between", b=b or T("unknown_room"), a=a or T("unknown_room")))
-    parts.append(T("type_lbl", t=o["type"]))
+    parts.append(T("type_lbl", t={"Single": T("type_single"), "Double": T("type_double")}.get(o["type"], o["type"])))
     if not win and o["type"] in ("Single", "Double"):
         parts.append(T("hinge_note"))
     c.setFont("Helvetica", 9)
@@ -2023,8 +2026,8 @@ def main():
                     help="vend antagelsen om, hvilken side dørbladet svinger til")
     ap.add_argument("--haengsel-omvendt", action="store_true",
                     help="vend antagelsen om, hvilken ende af åbningen hængslet sidder i")
-    ap.add_argument("--uden-hoejde", action="store_true",
-                    help="døre/vinduer: tag ikke højde (og brystningshøjde) med i tabellen")
+    ap.add_argument("--med-hoejde", action="store_true",
+                    help="døre/vinduer: tag højde (og brystningshøjde) med i tabellen (standard: uden)")
     ap.add_argument("--grafik", choices=["opencalque", "enkel"], default="opencalque",
                     help="opencalque: plantegningen tegnes af OpenCalque selv (kræver survey-svg.ts); enkel: egen tegning")
     ap.add_argument("--streg", type=float, default=1.0, help="faktor på stregtykkelser (standard 1)")
@@ -2033,7 +2036,7 @@ def main():
     args = ap.parse_args()
     OPTS.update(sving_omvendt=args.sving_omvendt, haengsel_omvendt=args.haengsel_omvendt,
                 maaleside=args.maaleside, svg=args.grafik == "opencalque", streg=args.streg,
-                uden_hoejde=args.uden_hoejde,
+                uden_hoejde=not args.med_hoejde,
                 drawing_path=args.tegning)
     doc, page, items = load_drawing(args.tegning)
     stem = os.path.splitext(os.path.basename(args.tegning))[0]
