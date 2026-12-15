@@ -6,7 +6,7 @@ lav_opmaalingsskema.py  -  OpenCalque-tegning -> udfyldelige PDF-opmaalingsskema
 Fire typer skema, hver på dansk (da), svensk (sv) og norsk (no):
   rum          Oversigt + ét rum pr. side (lag S.Room) + kontrolmål (lag S.Room_control)
   murtykkelse  Oversigt + tabel over de steder, muren skal måles (lag S.Wall)
-  doervindue   Oversigt + én dør/ét vindue pr. side (lag S.Door_Window)
+  doervindue   Oversigt + én dør/ét vindue pr. side (lag S.Door og S.Window)
   facade       Oversigt + tabel over facademål (lag S.Elevations)
 
 Fælles lag i alle skemaer: A.Wall, A.Wall-Strc (vægge), A.Door, A.Window (døre/vinduer),
@@ -70,10 +70,11 @@ OPTS = dict(sving_omvendt=False, haengsel_omvendt=False, maaleside="modsat")
 LAYER_WALLS = ["A.Wall", "A.Wall-Strc"]
 LAYER_OPENINGS = ["A.Door", "A.Window"]
 LAYER_ROOMS = ["A.Area-Otln"]
+LAYER_DOORWIN = ["S.Door", "S.Window"]   # dimensioner: hvad der skal måles på døre og vinduer
 TYPES = {
     "rum": dict(layers=["S.Room", "S.Room_control"]),
     "murtykkelse": dict(layers=["S.Wall"]),
-    "doervindue": dict(layers=["S.Door_Window"]),
+    "doervindue": dict(layers=LAYER_DOORWIN),
     "facade": dict(layers=["S.Elevations"]),
 }
 LANG = "da"
@@ -683,74 +684,85 @@ def compute_door(o, world, rooms):
     o["geo"] = dict(s=s_meas, n=n, face=face, edges=edges, offset=offset)
 
 
+def assign_dims_to_openings(dims, openings):
+    """Hver dimension hører til den nærmeste dør/det nærmeste vindue (højst 1,5 m væk)."""
+    for d in dims:
+        di = dim_item(d)
+        pts = [di["a"], di["b"], ((di["a"][0] + di["b"][0]) / 2, (di["a"][1] + di["b"][1]) / 2)]
+        best = None
+        for o in openings:
+            dist = min(_dist_pt_seg(p, o["E0"], o["E1"]) for p in pts)
+            if best is None or dist < best[0]:
+                best = (dist, o)
+        if best and best[0] <= 1500:
+            best[1]["dims"].append(di)
+        else:
+            warn(f"dimension {d['id']} ligger ikke ved nogen dør/vindue (nærmeste: {0 if not best else round(best[0])} mm) - springes over")
+
+
+def set_measure_side(o):
+    """Siden, målene er tegnet på: bestemmes af den første dimension."""
+    d = o["dims"][0]
+    mid = ((d["a2"][0] + d["b2"][0]) / 2, (d["a2"][1] + d["b2"][1]) / 2)
+    cm = ((o["E0"][0] + o["E1"][0]) / 2, (o["E0"][1] + o["E1"][1]) / 2)
+    o["side"] = 1 if ((mid[0] - cm[0]) * o["rn"][0] + (mid[1] - cm[1]) * o["rn"][1]) > 0 else -1
+
+
 def door_measures(o):
-    """Rækker i tabellen + mållinjer til tegningen for en dør eller et vindue."""
-    g = o["geo"]
+    """Rækker i tabellen + mållinjer: de dimensioner, der er tegnet på S.Door / S.Window."""
     win = o["kind"] == "arch.window"
-    from_name = o["names"].get(o["side"]) if g else None
-    ref = T("ref_from", room=from_name) if from_name else T("ref_unknown")
-    dbl = o["type"] == "Double" and not win
     nid = o["id"]
-    labels = iter(LABEL_LETTERS)
-    u, W, f = o["u"], o["width"], o["frame"]
+    u, rn = o["u"], o["rn"]
     E0, E1 = o["E0"], o["E1"]
-    mv = lambda P, k: (P[0] + u[0] * k, P[1] + u[1] * k)
-    rows = []
-
-    def add(code, desc, planned, span=None, edge=None):
-        rows.append(dict(code=code, label=next(labels), desc=desc, planned=planned, span=span, edge=edge))
-
-    if win:
-        add("bredde", T("win_w"), W, span=(E0, E1))
-    elif dbl and o["framed"]:
-        a, b = o["leaf_a"], o["leaf_b"]
-        add("bredde_venstre", T("door_w_left"), a, span=(mv(E0, f), mv(E0, f + a)))
-        add("bredde_hoejre", T("door_w_right"), b, span=(mv(E1, -f - b), mv(E1, -f)))
-    elif o["framed"]:
-        add("bredde", T("door_w_one"), o["leaf_a"], span=(mv(E0, f), mv(E1, -f)))
-    else:
-        add("bredde", T("door_w_all") if dbl else T("door_w_one"), W, span=(E0, E1))
-
-    edges = g["edges"] if g else []
-    if g:
-        for e in edges:
-            pos = T("edge_" + ("left" if e["pos"] == "venstre" else "right"))
-            if win:
-                desc = T("win_edge", side=pos, ref=ref)
-            else:
-                desc = T("hinge_row", side=(", " + pos) if dbl else "", ref=ref)
-            code = ("kant_" if win else "haengsel_") + ("venstre" if e["pos"] == "venstre" else "hoejre")
-            if not win and not dbl:
-                code = "haengsel"
-            add(code, desc, e["d"], edge=e)
-    else:
-        add("kant" if win else "haengsel", T("win_edge_nowall") if win else T("hinge_row_nowall"), None)
-    add("hoejde", T("win_h") if win else T("door_h"), o["height"])
-    if win:
-        pr = o["props"]
-        sill = next((pr[k] for k in ("sill", "sillHeight", "sill_height", "elevation", "bottom")
-                     if pr.get(k) is not None), None)
-        add("braestning", T("win_sill"), None if sill is None else float(sill))
-    for r in rows:
-        r["m"] = f"d_{nid}_{r['code']}"
-        r["k"] = f"dk_{nid}_{r['code']}"
-        r["id"] = nid
-    lines = []
-    if g:
-        n, face, off = g["n"], g["face"], g["offset"]
-
-        def mk(label, a, b):
-            return dict(label=label, a=a, b=b,
-                        a2=(a[0] + n[0] * off, a[1] + n[1] * off),
-                        b2=(b[0] + n[0] * off, b[1] + n[1] * off))
-        for r in rows:
-            if r["span"]:
-                lines.append(mk(r["label"], face(r["span"][0]), face(r["span"][1])))
-            e = r["edge"]
-            if e:
-                p = face(e["pt"])
-                far = (p[0] + e["dir"][0] * e["d"], p[1] + e["dir"][1] * e["d"])
-                lines.append(mk(r["label"], far, p))
+    mid = ((E0[0] + E1[0]) / 2, (E0[1] + E1[1]) / 2)
+    side = o["side"]
+    from_name = o["names"].get(side)
+    ref = T("ref_from", room=from_name) if from_name else T("ref_unknown")
+    labels = iter(LABEL_LETTERS)
+    rows, lines = [], []
+    near = o["t"] / 2 + 300
+    leaves = [("door_w_left", o["leaf_a"]), ("door_w_right", o["leaf_b"])] if (o["framed"] and o["type"] == "Double") \
+        else [("door_w_one", o["leaf_a"] if o["framed"] else o["width"])]
+    for d in o["dims"]:
+        label = next(labels)
+        L = d["length"]
+        mpos = (((d["a"][0] + d["b"][0]) / 2 - mid[0]) * u[0] + ((d["a"][1] + d["b"][1]) / 2 - mid[1]) * u[1])
+        desc = None
+        ta = (d["a"][0] - E0[0]) * u[0] + (d["a"][1] - E0[1]) * u[1]
+        tb = (d["b"][0] - E0[0]) * u[0] + (d["b"][1] - E0[1]) * u[1]
+        spans_opening = abs(min(ta, tb)) <= 200 and abs(max(ta, tb) - o["width"]) <= 200
+        if win and (spans_opening or abs(L - o["width"]) <= max(30, 0.03 * o["width"])):
+            desc = T("win_w")
+        elif not win:
+            hits = [k for k, w in leaves if abs(L - w) <= max(30, 0.03 * w)]
+            if len(hits) == 2:
+                hits = [hits[0] if mpos < 0 else hits[1]]
+            if hits:
+                desc = T(hits[0])
+        if desc is None and not win and spans_opening:
+            desc = T("door_w_all") if (o["type"] == "Double" and not o["framed"]) else T("door_w_one")
+        if desc is None:
+            ends = [("E0", E0), ("E1", E1)]
+            dist, name = min((math.hypot(p[0] - E[0], p[1] - E[1]), nm) for p in (d["a"], d["b"]) for nm, E in ends)
+            if dist <= near:
+                left = (name == "E0") == (side == 1)
+                pos = T("edge_left" if left else "edge_right")
+                desc = T("win_edge", side=pos, ref=ref) if win else T("hinge_row", side=", " + pos if o["type"] == "Double" else "", ref=ref)
+        if desc is None:
+            desc = T("dim_" + orient_key(d["u"]))
+        rows.append(dict(code="dim_" + d["id"], label=label, desc=desc, planned=L,
+                         m=f"m_{d['id']}", k=f"k_{d['id']}", id=nid))
+        lines.append(dict(label=label, id=d["id"], a=d["a"], b=d["b"], a2=d["a2"], b2=d["b2"]))
+    if not OPTS.get("uden_hoejde"):
+        extra = [("hoejde", T("win_h") if win else T("door_h"), o["height"])]
+        if win:
+            pr = o["props"]
+            sill = next((pr[k] for k in ("sill", "sillHeight", "sill_height", "elevation", "bottom")
+                         if pr.get(k) is not None), None)
+            extra.append(("braestning", T("win_sill"), None if sill is None else float(sill)))
+        for code, desc, planned in extra:
+            rows.append(dict(code=code, label=next(labels), desc=desc, planned=planned,
+                             m=f"d_{nid}_{code}", k=f"dk_{nid}_{code}", id=nid))
     return rows, lines
 
 
@@ -905,7 +917,65 @@ def draw_openings(c, view, openings, highlight=()):
             c.drawPath(path(leaf, True), stroke=1, fill=1)
 
 
-def draw_dimension(c, view, m, color=BLUE):
+DIM_ANY = {}      # lagets mållinjefarve, bruges når en enkelt dimension ikke kan tegnes alene (fx gruppemål)
+
+
+def dim_color(dim_id):
+    if DIM_ANY.get("force") is not None:
+        return readable(DIM_ANY["force"])
+    info = DIM_SVG.get(dim_id) if OPTS.get("svg") else None
+    if info is not None and info["elems"]:
+        return readable(info["color"])
+    if OPTS.get("svg") and DIM_ANY.get("color") is not None:
+        return readable(DIM_ANY["color"])
+    return BLUE
+
+
+def group_color(group):
+    if DIM_ANY.get("force") is not None:
+        return readable(DIM_ANY["force"])
+    if OPTS.get("svg") and DIM_ANY.get("color") is not None:
+        return readable(DIM_ANY["color"])
+    for m in group:
+        info = DIM_SVG.get(m["id"]) if OPTS.get("svg") else None
+        if info is not None and info["elems"]:
+            return readable(info["color"])
+    return dim_color(group[0]["id"])
+
+
+def readable(col):
+    """Lyse farver (fx gul) gøres mørkere, så mærket kan læses på hvidt."""
+    lum = 0.299 * col.red + 0.587 * col.green + 0.114 * col.blue
+    if lum <= 0.5:
+        return col
+    f = 0.5 / lum
+    return Color(col.red * f, col.green * f, col.blue * f)
+
+
+def draw_dimension(c, view, m, color=None):
+    if color is None:
+        color = dim_color(m.get("id"))
+    info = DIM_SVG.get(m.get("id")) if OPTS.get("svg") else None
+    if info is not None and info["elems"]:      # tomt = laget er skjult i OpenCalque: så tegnes mållinjen her
+        lc = DIM_ANY.get("force") if m.get("group") else None
+        elems = info["elems"]
+        if lc is not None:            # alle mål tegnes i lagets farve, også gruppemål
+            elems = [dict(e, stroke=(lc if e.get("stroke") is not None else None),
+                          fill=(lc if e.get("fill") is not None else None)) for e in elems]
+        draw_svg(c, view, elems)
+        if info["text"]:
+            x, y, size = info["text"]
+            X, Y = view.pt(x, y - size * 0.35)
+        else:
+            X, Y = view.pt((m["a2"][0] + m["b2"][0]) / 2, (m["a2"][1] + m["b2"][1]) / 2)
+        col = lc if lc is not None else info["color"]
+        c.setFont("Helvetica-Bold", 10)
+        w = c.stringWidth(m["label"], "Helvetica-Bold", 10) + 1.2 * mm
+        c.setFillColor(white)                      # skjuler hjælpelinjen bag mærket, uden ramme
+        c.rect(X - w / 2, Y - 2.2 * mm, w, 4.4 * mm, stroke=0, fill=1)
+        c.setFillColor(readable(col))
+        c.drawCentredString(X, Y - 3.3, m["label"])
+        return
     a, b, a2, b2 = m["a"], m["b"], m["a2"], m["b2"]
     pa, pb = view.pt(*a), view.pt(*b)
     pa2, pb2 = view.pt(*a2), view.pt(*b2)
@@ -943,7 +1013,7 @@ def draw_dimension(c, view, m, color=BLUE):
     c.setFillColor(white)
     c.setStrokeColor(color)
     c.setLineWidth(0.8)
-    c.roundRect(mx - w / 2, my - h / 2, w, h, 1 * mm, stroke=1, fill=1)
+    c.rect(mx - w / 2, my - h / 2, w, h, stroke=0, fill=1)
     c.setFillColor(color)
     c.setFont("Helvetica-Bold", 10)
     c.drawCentredString(mx, my - 3.5, m["label"])
@@ -986,10 +1056,8 @@ def box_frame(c, box):
 
 
 def caption(c, view, box):
-    c.setFillColor(black)
-    c.setFont("Helvetica", 8)
-    c.drawString(MARGIN, box[1] - 4 * mm, T("scale_cap", s=view.scale))
-    draw_scalebar(c, view, PAGE_W - MARGIN, box[1] - 3.2 * mm)
+    """Ingen målestok i skemaerne (de bruges på skærm og er ikke trykt i fast målestok)."""
+    return
 
 
 # ----------------------------------------------------------- PDF-dele
@@ -1101,9 +1169,20 @@ def parse_svg(text):
 _svg_cache = {}
 
 
-def load_svg(layers):
-    """Beder OpenCalque selv tegne lagene som SVG (Node-scriptet survey-svg.ts) og læser resultatet."""
-    key = tuple(layers)
+DIM_SVG = {}     # dimension-id -> dict(elems=[...], text=(x, y, size) eller None, color=Color)
+
+
+def _dim_info(elems):
+    texts = [e for e in elems if e["kind"] == "text"]
+    line = next((e["stroke"] for e in elems if e["kind"] == "path" and e["stroke"] is not None), None)
+    return dict(elems=[e for e in elems if e["kind"] != "text"],
+                text=(texts[0]["x"], texts[0]["y"], texts[0]["size"]) if texts else None,
+                color=line or black)
+
+
+def load_svg(layers, dim_ids=()):
+    """Beder OpenCalque selv tegne planen og hver dimension som SVG (survey-svg.ts) og læser resultatet."""
+    key = (tuple(layers), tuple(dim_ids))
     if key in _svg_cache:
         return _svg_cache[key]
     here = os.path.dirname(os.path.abspath(__file__))
@@ -1116,11 +1195,14 @@ def load_svg(layers):
     else:
         with tempfile.TemporaryDirectory() as tmp:
             req = os.path.join(tmp, "req.json")
+            jobs = [dict(name="plan")] + [dict(name=f"dim{i}", only=[d]) for i, d in enumerate(dim_ids)]
+            if dim_ids:
+                jobs.append(dict(name="alldims", only=list(dim_ids)))
             with open(req, "w", encoding="utf-8") as f:
-                json.dump(dict(layers=list(layers), jobs=[dict(name="plan")]), f)
+                json.dump(dict(layers=list(layers), jobs=jobs), f)
             try:
                 p = subprocess.run([tsx, script, os.path.abspath(OPTS["drawing_path"]), req, tmp],
-                                   cwd=root, capture_output=True, text=True, timeout=600)
+                                   cwd=root, capture_output=True, text=True, timeout=1800)
                 if p.returncode != 0:
                     warn("OpenCalque kunne ikke tegne SVG: " + (p.stderr.strip().splitlines() or ["?"])[-1])
                 else:
@@ -1128,6 +1210,24 @@ def load_svg(layers):
                         warn(ln)
                     with open(os.path.join(tmp, "plan.svg"), encoding="utf-8") as f:
                         result = parse_svg(f.read())
+                    fa = os.path.join(tmp, "alldims.svg")
+                    if os.path.exists(fa):
+                        with open(fa, encoding="utf-8") as f:
+                            DIM_ANY["color"] = _dim_info(parse_svg(f.read()))["color"]
+                    for i, d in enumerate(dim_ids):
+                        fn = os.path.join(tmp, f"dim{i}.svg")
+                        if os.path.exists(fn):
+                            with open(fn, encoding="utf-8") as f:
+                                DIM_SVG[d] = _dim_info(parse_svg(f.read()))
+                    cols = {}
+                    for d in dim_ids:      # lagets farve = den hyppigste farve blandt de mål, OpenCalque kan tegne alene
+                        inf = DIM_SVG.get(d)
+                        if inf is not None and inf["elems"]:
+                            k = (inf["color"].red, inf["color"].green, inf["color"].blue)
+                            cols[k] = cols.get(k, 0) + 1
+                    if cols:
+                        r_, g_, b_ = max(cols, key=cols.get)
+                        DIM_ANY["color"] = Color(r_, g_, b_)
             except Exception as e:      # noqa: BLE001
                 warn(f"OpenCalque-grafik mislykkedes ({e}) - bruger den enkle tegning")
     _svg_cache[key] = result
@@ -1139,6 +1239,7 @@ def draw_svg(c, view, elems):
     hw, hh = bw / 2 / view.k, bh / 2 / view.k
     vx0, vx1, vy0, vy1 = view.cx - hw, view.cx + hw, view.cy - hh, view.cy + hh
     k = view.k
+    lw = 0.5 if view.scale >= 150 else 0.6 if view.scale >= 100 else 0.8 if view.scale >= 75 else 1.0
     for it in elems:
         x0, y0, x1, y1 = it["bbox"]
         if x1 < vx0 or x0 > vx1 or y1 < vy0 or y0 > vy1:
@@ -1163,7 +1264,7 @@ def draw_svg(c, view, elems):
                 c.setFillColor(it["fill"])
             if doing_stroke:
                 c.setStrokeColor(it["stroke"])
-                c.setLineWidth(max(0.05, it["sw"] * PX_PT * OPTS["streg"]))
+                c.setLineWidth(max(0.05, it["sw"] * PX_PT * OPTS["streg"] * lw))
                 if it["dash"]:
                     c.setDash([max(0.2, d * PX_PT) for d in it["dash"]])
                 c.setLineJoin(1)
@@ -1267,7 +1368,7 @@ def draw_table(c, top, rows, row_h, tip_name):
     for r in rows:
         y -= row_h
         c.setFont("Helvetica-Bold", 14)
-        c.setFillColor(BLUE)
+        c.setFillColor(dim_color(r["m"][2:]) if r["m"].startswith("m_") else BLUE)
         c.drawCentredString((xs[0] + xs[1]) / 2, y + row_h / 2 - 2.2 * mm, r["label"])
         c.setFillColor(black)
         c.setFont("Helvetica", 9)
@@ -1338,7 +1439,7 @@ def draw_room_names(c, view, rooms):
             c.drawCentredString(*view.pt(*r.point), r.name)
 
 
-def overview_box(c, world, rooms, box, ms=(), tint=True, openings_hl=(), tags=(), names=True):
+def overview_box(c, world, rooms, box, ms=(), tint=True, openings_hl=(), tags=(), names=True, draw_dims=True, group_tags=()):
     pts = [(plan_bbox(world)[:2]), plan_bbox(world)[2:]]
     for m in ms:
         pts += [m["a"], m["b"], m["a2"], m["b2"]]
@@ -1347,8 +1448,25 @@ def overview_box(c, world, rooms, box, ms=(), tint=True, openings_hl=(), tags=()
     c.saveState()
     clip_to(c, box)
     draw_plan(c, view, world, rooms, highlight=openings_hl, names=names)
-    for m in ms:
-        draw_dimension(c, view, m)
+    if draw_dims:
+        for m in ms:
+            draw_dimension(c, view, m)
+    for g in group_tags:
+        m0 = g[0]
+        ux, uy = m0["u"]
+        X, Y = view.pt(m0["a2"][0] - ux * 450, m0["a2"][1] - uy * 450)
+        letter = m0["group"]
+        c.setStrokeColor(group_color(g))
+        c.setLineWidth(0.5)
+        c.setDash(1.5, 1.5)
+        c.line(X, Y, *view.pt(*m0["a"]))       # stiplet henvisning til gruppens fælles nulpunkt
+        c.setDash()
+        c.setFont("Helvetica-Bold", 12)
+        w = c.stringWidth(letter, "Helvetica-Bold", 12) + 1.6 * mm
+        c.setFillColor(white)
+        c.rect(X - w / 2, Y - 3 * mm, w, 6 * mm, stroke=0, fill=1)
+        c.setFillColor(group_color(g))
+        c.drawCentredString(X, Y - 4.2, letter)
     for o in tags:
         mid = ((o["E0"][0] + o["E1"][0]) / 2, (o["E0"][1] + o["E1"][1]) / 2)
         ns = (o["rn"][0] * o["swing"], o["rn"][1] * o["swing"])
@@ -1366,21 +1484,35 @@ def page_plan_rum(c, title, world, rooms, page_of_room, total, ctrl_page):
     box_h = 140 * mm
     box = (MARGIN, PAGE_H - MARGIN - 22 * mm - box_h, CONTENT_W, box_h)
     view = overview_box(c, world, rooms, box, names=False)   # rumnavne med sidehenvisning tegnes herunder
-    c.saveState()
-    clip_to(c, box)
-    for r in rooms:
-        x, y = view.pt(*r.point)
-        c.setFillColor(black)
-        if not getattr(world, "svg", None):
+    if not getattr(world, "svg", None):
+        c.saveState()
+        clip_to(c, box)
+        for r in rooms:
+            x, y = view.pt(*r.point)
+            c.setFillColor(black)
             c.setFont("Helvetica-Bold", 10)
             c.drawCentredString(x, y + 2, r.name)
-        c.setFont("Helvetica", 8)
-        pg = page_of_room.get(r.id)
-        if pg:
-            c.drawCentredString(x, y - (9 if not getattr(world, "svg", None) else 4 * mm), T("room_page", n=pg))
-    c.restoreState()
+            c.setFont("Helvetica", 8)
+            pg = page_of_room.get(r.id)
+            if pg:
+                c.drawCentredString(x, y - 9, T("room_page", n=pg))
+        c.restoreState()
     y = help_block(c, "rum", box[1] - 14 * mm)
     title_block_fields(c, y - 10 * mm)
+    if getattr(world, "svg", None):
+        y -= 22 * mm
+        c.setFont("Helvetica-Bold", 10)
+        c.setFillColor(black)
+        c.drawString(MARGIN, y, T("rooms_heading"))
+        c.setFont("Helvetica", 8)
+        listed = [r for r in rooms if page_of_room.get(r.id)]
+        colw = CONTENT_W / 3
+        per_col = max(1, int((y - MARGIN - 6 * mm) / (4.2 * mm)))
+        for i, r in enumerate(listed[:per_col * 3]):
+            col, row = divmod(i, per_col)
+            yy = y - 5 * mm - row * 4.2 * mm
+            c.drawString(MARGIN + col * colw, yy, fit_text(c, r.name, "Helvetica", 8, colw - 16 * mm))
+            c.drawRightString(MARGIN + (col + 1) * colw - 4 * mm, yy, T("pg", n=page_of_room[r.id]))
     footer(c, f"{T('title_rum')} - {title}", 1, total)
     c.showPage()
 
@@ -1465,43 +1597,111 @@ def make_rum_pdf(out, title, world, rooms, unassigned, controls, source):
 
 
 # ============================================== LISTE-PDF (murtykkelse, facade)
-ROWS_PER_LIST_PAGE = 20
+def list_groups(kind, ms):
+    """Facade: mål med samme startpunkt (baseline) er en gruppe. Alle andre mål står alene."""
+    key = lambda m: (round(m["a"][0]), round(m["a"][1]))
+    cnt = {}
+    for m in ms:
+        cnt[key(m)] = cnt.get(key(m), 0) + 1
+    out, seen = [], set()
+    for m in ms:
+        if kind == "facade" and cnt[key(m)] > 1:
+            if key(m) in seen:
+                continue
+            seen.add(key(m))
+            out.append([x for x in ms if key(x) == key(m)])
+        else:
+            out.append([m])
+    return out
 
 
-def page_list_overview(c, kind, title, world, rooms, ms, total):
+def page_list_overview(c, kind, title, world, rooms, ms, total, page_of):
     heading(c, kind, title)
-    box_h = 150 * mm
+    box_h = 140 * mm
     box = (MARGIN, PAGE_H - MARGIN - 22 * mm - box_h, CONTENT_W, box_h)
-    overview_box(c, world, rooms, box, ms=ms)
-    y = help_block(c, kind, box[1] - 14 * mm)
+    groups = list_groups(kind, ms)
+    fac = kind == "facade"
+    overview_box(c, world, rooms, box, ms=ms, draw_dims=not fac, group_tags=groups if fac else ())
+    y = help_block(c, kind, box[1] - 12 * mm)
     title_block_fields(c, y - 10 * mm)
-    c.setFont("Helvetica", 9)
-    c.setFillColor(GREY_TXT)
-    c.drawString(MARGIN, y - 18 * mm, T("count_measures", n=len(ms)))
+    y -= 22 * mm
+    c.setFont("Helvetica-Bold", 10)
+    c.setFillColor(black)
+    c.drawString(MARGIN, y, T("measures_heading") + "  (" + T("count_measures", n=len(groups) if fac else len(ms)) + ")")
+    c.setFont("Helvetica", 8)
+    colw = CONTENT_W / 2
+    per_col = max(1, int((y - MARGIN - 6 * mm) / (4.2 * mm)))
+    entries = [(g[0]["group"] if fac else g[0]["label"],
+                g[0]["desc"] + (f" ({len(g)})" if fac and len(g) > 1 else ""), page_of[g[0]["id"]])
+               for g in (groups if fac else [[m] for m in ms])]
+    for i, (lab, desc, pgn) in enumerate(entries[:per_col * 2]):
+        col, row = divmod(i, per_col)
+        yy = y - 5 * mm - row * 4.2 * mm
+        c.drawString(MARGIN + col * colw, yy, fit_text(c, f"{lab}  {desc}", "Helvetica", 8, colw - 18 * mm))
+        c.drawRightString(MARGIN + (col + 1) * colw - 6 * mm, yy, T("pg", n=pgn))
+    if len(entries) > per_col * 2:
+        c.drawString(MARGIN, MARGIN + 1 * mm, T("more_items", n=len(entries) - per_col * 2))
     footer(c, f"{T('title_' + kind)} - {title}", 1, total)
     c.showPage()
 
 
+def page_list_detail(c, kind, title, world, rooms, group, chunk, page_no, total, continued):
+    a, b = group[0]["label"], group[-1]["label"]
+    if kind == "facade":
+        head = T("measure_one", a=group[0]["group"])
+    else:
+        head = T("measure_one", a=a) if len(group) == 1 else T("measure_range", a=a, b=b)
+    c.setFillColor(black)
+    c.setFont("Helvetica-Bold", 22)
+    c.drawString(MARGIN, PAGE_H - MARGIN - 8 * mm, head + (" " + T("continued") if continued else ""))
+    c.setFont("Helvetica", 9)
+    c.setFillColor(GREY_TXT)
+    c.drawString(MARGIN, PAGE_H - MARGIN - 13.5 * mm, f"{T('title_' + kind)} - {group[0]['desc'] if len(group) == 1 else T('count_measures', n=len(group))}")
+    box_h = 125 * mm
+    box = (MARGIN, PAGE_H - MARGIN - 16 * mm - box_h, CONTENT_W, box_h)
+    pts = [p for m in group for p in (m["a"], m["b"], m["a2"], m["b2"])]
+    view = View((min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)),
+                box, margin=450, min_size=(3000, 2000))
+    c.saveState()
+    clip_to(c, box)
+    draw_plan(c, view, world, rooms)
+    for m in group:
+        draw_dimension(c, view, m)
+    c.restoreState()
+    box_frame(c, box)
+    rows = [dict(label=m["label"], desc=m["desc"], m="m_" + m["id"], k="k_" + m["id"]) for m in chunk]
+    draw_table(c, box[1] - 10 * mm, rows, ROW_H, head)
+    footer(c, f"{T('title_' + kind)} - {title}", page_no, total)
+    c.showPage()
+
+
 def make_list_pdf(out, kind, title, world, rooms, ms, source):
-    ch = chunks(ms, ROWS_PER_LIST_PAGE)
-    total = 1 + len(ch)
+    groups = list_groups(kind, ms)
+    DIM_ANY["force"] = None
+    if kind == "facade" and OPTS.get("svg"):      # lagets farve = farven på de mål, der står alene (ikke baseline-grupper)
+        for g in groups:
+            inf = DIM_SVG.get(g[0]["id"]) if len(g) == 1 else None
+            if inf is not None and inf["elems"]:
+                DIM_ANY["force"] = inf["color"]
+                break
+    page_of, n = {}, 2
+    for g in groups:
+        for m in g:
+            page_of[m["id"]] = n
+        n += len(chunks(g, ROWS_PER_PAGE))
+    total = n - 1
     c = canvas.Canvas(out, pagesize=A4)
     c.setTitle(f"{T('title_' + kind)} - {title}")
     c.setAuthor("OpenCalque opmålingsskema")
-    page_list_overview(c, kind, title, world, rooms, ms, total)
-    for i, chunk in enumerate(ch):
-        c.setFillColor(black)
-        c.setFont("Helvetica-Bold", 16)
-        c.drawString(MARGIN, PAGE_H - MARGIN - 6 * mm, T("title_" + kind))
-        c.setFont("Helvetica", 10)
-        c.drawString(MARGIN, PAGE_H - MARGIN - 12 * mm, title)
-        rows = [dict(label=m["label"], desc=m["desc"], m="m_" + m["id"], k="k_" + m["id"]) for m in chunk]
-        draw_table(c, PAGE_H - MARGIN - 18 * mm, rows, ROW_H, T("title_" + kind))
-        footer(c, f"{T('title_' + kind)} - {title}", i + 2, total)
-        c.showPage()
+    page_list_overview(c, kind, title, world, rooms, ms, total, page_of)
+    no = 2
+    for g in groups:
+        for ci, chunk in enumerate(chunks(g, ROWS_PER_PAGE)):
+            page_list_detail(c, kind, title, world, rooms, g, chunk, no, total, ci > 0)
+            no += 1
     c.save()
     man = dict(source=source, type=kind, lang=LANG, generated=datetime.now().isoformat(timespec="seconds"),
-               measures=[dict(dimension_id=m["id"], label=m["label"], description=m["desc"],
+               measures=[dict(dimension_id=m["id"], label=m["label"], description=m["desc"], page=page_of[m["id"]],
                               field_measure="m_" + m["id"], field_comment="k_" + m["id"],
                               planned_mm=round(m["length"], 1)) for m in ms])
     return total, man
@@ -1536,7 +1736,7 @@ def opening_block(c, world, rooms, o, top, box_h, row_h, compact, gap_after):
         pts += [ln["a"], ln["b"], ln["a2"], ln["b2"]]
     for sh in leaf_shapes(o):
         pts += sh["arc"]
-    if not g:
+    if not lines:
         pts += [(mid[0] - 1500, mid[1] - 1500), (mid[0] + 1500, mid[1] + 1500)]
     view = View((min(p[0] for p in pts), min(p[1] for p in pts),
                  max(p[0] for p in pts), max(p[1] for p in pts)), box,
@@ -1550,7 +1750,7 @@ def opening_block(c, world, rooms, o, top, box_h, row_h, compact, gap_after):
     c.restoreState()
     box_frame(c, box)
     caption(c, view, box)
-    if not g:
+    if not g and not lines:
         c.setFillColor(ORANGE)
         c.setFont("Helvetica-Bold", 8)
         c.drawString(MARGIN + 22 * mm, box[1] + box_h - 7 * mm,
@@ -1627,7 +1827,7 @@ def make_items_pdf(out, title, world, rooms, items, per_page, source):
 
 # ================================================== MÅL-OPSAMLING
 def dims_in(items, ids):
-    ds = [n for n in items if n["type"] == "dimension" and n.get("layer") in ids and n.get("visible", True)]
+    ds = [n for n in items if n["type"] == "dimension" and n.get("layer") in ids]
     ds.sort(key=lambda n: n.get("order", ""))
     return ds
 
@@ -1669,6 +1869,17 @@ def number_list(ms, kind, rooms, prefix=""):
         k = gkey(m)
         if counts[k] > 1 and kind in ("facade", "control") and k not in groups:
             groups[k] = f"N{len(groups) + 1}"
+    if kind == "facade":
+        letters = lambda n: chr(65 + n % 26) * (n // 26 + 1)
+        gi, done = 0, {}
+        for m in ordered:
+            k = gkey(m)
+            if k not in done:
+                done[k] = [letters(gi), 0]
+                gi += 1
+            done[k][1] += 1
+            m["group"] = done[k][0]
+            m["label"] = m["label"] or (done[k][0] + (str(done[k][1]) if counts[k] > 1 else ""))
     for i, m in enumerate(ordered, 1):
         m["label"] = m["label"] or f"{prefix}{i}"
         if m["desc"]:
@@ -1719,19 +1930,16 @@ def run_type(kind, lang, doc, items, args, prefix, base_world_cache):
         wall_ids = None
     op_ids = layer_ids_any(doc, LAYER_OPENINGS)
     s_ids = layer_ids_any(doc, TYPES[kind]["layers"])
-    door_ids = layer_ids_any(doc, ["S.Door_Window"])
-    if kind == "doervindue":
-        op_ids = op_ids | door_ids
-    elif args.med_maalte_aabninger:
-        op_ids = op_ids | door_ids
     ckey = (kind == "doervindue", tuple(sorted(op_ids)))
     world = base_world_cache.get(ckey)
     if world is None:
         world = build_world(items, wall_ids, op_ids if op_ids else set())
         world.svg = None
         if OPTS["svg"]:
-            lay = [n for n in SVG_LAYERS] + (["S.Door_Window"] if (kind == "doervindue" or args.med_maalte_aabninger) else [])
-            world.svg = load_svg(lay)
+            lay = [n for n in SVG_LAYERS if layer_ids(doc, n)]      # kun lag, der findes i tegningen
+            s_all = layer_ids_any(doc, [n for t in TYPES.values() for n in t["layers"]])
+            dim_ids = [n["id"] for n in items if n["type"] == "dimension" and n.get("layer") in s_all]
+            world.svg = load_svg(lay, dim_ids)
         base_world_cache[ckey] = world
 
     # rum (A.Area-Otln)
@@ -1746,15 +1954,19 @@ def run_type(kind, lang, doc, items, args, prefix, base_world_cache):
     out = f"{prefix}_{kind}_{lang}.pdf"
 
     if kind == "doervindue":
-        if not s_ids:
-            warn("laget S.Door_Window findes ikke - springer over")
+        ddims = dims_in(items, layer_ids_any(doc, ["S.Door"]))
+        wdims = dims_in(items, layer_ids_any(doc, ["S.Window"]))
+        if not ddims and not wdims:
+            warn("ingen dimensioner i lagene S.Door / S.Window - springer over")
             return None
-        its = [o for o in world.openings if o["layer"] in s_ids]
-        if not its:
-            warn("ingen døre eller vinduer i laget S.Door_Window - springer over")
-            return None
-        doors = [o for o in its if o["kind"] == "arch.door"]
-        wins = [o for o in its if o["kind"] == "arch.window"]
+        doors = [o for o in world.openings if o["kind"] == "arch.door"]
+        wins = [o for o in world.openings if o["kind"] == "arch.window"]
+        for o in doors + wins:
+            o["dims"] = []
+        assign_dims_to_openings(ddims, doors)
+        assign_dims_to_openings(wdims, wins)
+        doors = [o for o in doors if o["dims"]]
+        wins = [o for o in wins if o["dims"]]
         auto = assign_tags(doors, T("tag_door")) + assign_tags(wins, T("tag_window"))
         if auto:
             warn(T("warn_untagged", n=len(auto), tags=", ".join(o["tag"] for o in auto)))
@@ -1762,6 +1974,7 @@ def run_type(kind, lang, doc, items, args, prefix, base_world_cache):
             sorted(wins, key=lambda o: natural_key(o["tag"]))
         for o in items_all:
             compute_door(o, world, rooms)
+            set_measure_side(o)
             if o["host"] is None:
                 warn(f"{o['tag']} ({o['id']}) sidder ikke på en væg")
         total, man = make_items_pdf(out, title, world, rooms, items_all, args.doere_pr_side, args.tegning)
@@ -1810,8 +2023,8 @@ def main():
                     help="vend antagelsen om, hvilken side dørbladet svinger til")
     ap.add_argument("--haengsel-omvendt", action="store_true",
                     help="vend antagelsen om, hvilken ende af åbningen hængslet sidder i")
-    ap.add_argument("--med-maalte-aabninger", action="store_true",
-                    help="tegn også døre/vinduer i laget S.Door_Window i de andre skemaer")
+    ap.add_argument("--uden-hoejde", action="store_true",
+                    help="døre/vinduer: tag ikke højde (og brystningshøjde) med i tabellen")
     ap.add_argument("--grafik", choices=["opencalque", "enkel"], default="opencalque",
                     help="opencalque: plantegningen tegnes af OpenCalque selv (kræver survey-svg.ts); enkel: egen tegning")
     ap.add_argument("--streg", type=float, default=1.0, help="faktor på stregtykkelser (standard 1)")
@@ -1820,6 +2033,7 @@ def main():
     args = ap.parse_args()
     OPTS.update(sving_omvendt=args.sving_omvendt, haengsel_omvendt=args.haengsel_omvendt,
                 maaleside=args.maaleside, svg=args.grafik == "opencalque", streg=args.streg,
+                uden_hoejde=args.uden_hoejde,
                 drawing_path=args.tegning)
     doc, page, items = load_drawing(args.tegning)
     stem = os.path.splitext(os.path.basename(args.tegning))[0]

@@ -14,7 +14,7 @@ import { pagesOf, parseDocument, svgBox, toSVG } from '@opencalque/core'
 import { standardRegistry } from '@opencalque/warehouse'
 
 type Area = { minX: number; minY: number; maxX: number; maxY: number }
-type Request = { layers: string[]; jobs: { name: string; area?: Area }[] }
+type Request = { layers: string[]; jobs: { name: string; area?: Area; only?: string[] }[] }
 
 const [file, requestFile, outDir] = process.argv.slice(2)
 if (!file || !requestFile || !outDir) {
@@ -27,7 +27,14 @@ const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9æøå]+/g, ' ').t
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''))
 const request: Request = readJson(requestFile)
-const doc = parseDocument(readJson(file))
+const doc = structuredClone(parseDocument(readJson(file)))
+// The survey decides what is drawn, not what is switched on or off in the editor.
+const showAll = (thing: Record<string, unknown>) => {
+  for (const key of ['visible', 'shown', 'show', 'on']) if (key in thing) thing[key] = true
+  for (const key of ['hidden', 'off']) if (key in thing) thing[key] = false
+}
+for (const layer of Object.values((doc as unknown as { layers?: Record<string, Record<string, unknown>> }).layers ?? {})) showAll(layer)
+for (const node of Object.values(doc.nodes)) showAll(node as unknown as Record<string, unknown>)
 const wanted = new Set(request.layers.map(plain))
 const layers = ((doc as unknown as { layers?: Record<string, { name?: string }> }).layers ?? {}) as Record<string, { name?: string }>
 const layerIds = new Set(Object.entries(layers).filter(([, layer]) => wanted.has(plain(layer.name ?? ''))).map(([id]) => id))
@@ -44,7 +51,7 @@ const page = pagesOf(doc)[0].id
 mkdirSync(outDir, { recursive: true })
 const written: Record<string, number[]> = {}
 for (const job of request.jobs) {
-  const svg = toSVG(doc, page, registry, { only, area: job.area })
+  const svg = toSVG(doc, page, registry, { only: job.only ?? only, area: job.area })
   writeFileSync(join(outDir, `${job.name}.svg`), svg)
   const box = svgBox(svg)
   written[job.name] = [box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY]
