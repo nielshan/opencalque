@@ -3,7 +3,7 @@
   "formatVersion": 1,
   "id": "opencalque.annotation",
   "name": "Plan annotations",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "OpenCalque",
   "description": "North arrow, scale bar and level markers.",
   "translations": {
@@ -19,7 +19,13 @@
       "Length": "Longueur",
       "Divisions": "Divisions",
       "Level": "Niveau",
-      "Text size": "Taille du texte"
+      "Text size": "Taille du texte",
+      "Height point, survey": "Point de hauteur, relevé",
+      "A spot where the surveyor measures a height, for example in a room with a sloping ceiling. The survey form for rooms gets a field for it.": "Un endroit où le géomètre mesure une hauteur, par exemple dans une pièce au plafond incliné. Le formulaire de relevé des pièces reçoit un champ pour elle.",
+      "Tag": "Repère",
+      "Measured": "Mesuré",
+      "Tolerance": "Tolérance",
+      "Comment": "Commentaire"
     },
     "es": {
       "Plan annotations": "Anotaciones de plano",
@@ -33,7 +39,13 @@
       "Length": "Longitud",
       "Divisions": "Divisiones",
       "Level": "Nivel",
-      "Text size": "Tamaño del texto"
+      "Text size": "Tamaño del texto",
+      "Height point, survey": "Punto de altura, medición",
+      "A spot where the surveyor measures a height, for example in a room with a sloping ceiling. The survey form for rooms gets a field for it.": "Un lugar donde el medidor toma una altura, por ejemplo en una habitación con techo inclinado. El formulario de medición de habitaciones recibe un campo para ella.",
+      "Tag": "Etiqueta",
+      "Measured": "Medido",
+      "Tolerance": "Tolerancia",
+      "Comment": "Comentario"
     },
     "de": {
       "Plan annotations": "Planbeschriftung",
@@ -47,7 +59,13 @@
       "Length": "Länge",
       "Divisions": "Teilungen",
       "Level": "Höhe",
-      "Text size": "Textgröße"
+      "Text size": "Textgröße",
+      "Height point, survey": "Höhenpunkt, Aufmaß",
+      "A spot where the surveyor measures a height, for example in a room with a sloping ceiling. The survey form for rooms gets a field for it.": "Eine Stelle, an der die Höhe aufgemessen wird, zum Beispiel in einem Raum mit schräger Decke. Das Aufmaßformular für Räume erhält dafür ein Feld.",
+      "Tag": "Kennzeichen",
+      "Measured": "Gemessen",
+      "Tolerance": "Toleranz",
+      "Comment": "Kommentar"
     },
     "zh": {
       "Plan annotations": "平面图标注",
@@ -61,7 +79,13 @@
       "Length": "长度",
       "Divisions": "分段数",
       "Level": "标高",
-      "Text size": "文字大小"
+      "Text size": "文字大小",
+      "Height point, survey": "高度测点",
+      "A spot where the surveyor measures a height, for example in a room with a sloping ceiling. The survey form for rooms gets a field for it.": "测量员量取高度的位置，例如在天花板倾斜的房间里。房间测量表会为它增加一个填写栏。",
+      "Tag": "标签",
+      "Measured": "实测值",
+      "Tolerance": "公差",
+      "Comment": "备注"
     },
     "ja": {
       "Plan annotations": "図面記号",
@@ -75,7 +99,13 @@
       "Length": "長さ",
       "Divisions": "分割数",
       "Level": "レベル",
-      "Text size": "文字サイズ"
+      "Text size": "文字サイズ",
+      "Height point, survey": "高さ計測点",
+      "A spot where the surveyor measures a height, for example in a room with a sloping ceiling. The survey form for rooms gets a field for it.": "測量者が高さを測る場所です。たとえば天井が傾いている部屋で使います。部屋の測量シートにその記入欄が加わります。",
+      "Tag": "タグ",
+      "Measured": "実測値",
+      "Tolerance": "許容差",
+      "Comment": "コメント"
     },
     "ko": {
       "Plan annotations": "도면 기호",
@@ -89,7 +119,13 @@
       "Length": "길이",
       "Divisions": "눈금 수",
       "Level": "레벨",
-      "Text size": "글자 크기"
+      "Text size": "글자 크기",
+      "Height point, survey": "높이 측정점",
+      "A spot where the surveyor measures a height, for example in a room with a sloping ceiling. The survey form for rooms gets a field for it.": "측량자가 높이를 재는 위치입니다. 예를 들어 천장이 기울어진 방에서 씁니다. 방 측량 양식에 그 입력란이 추가됩니다.",
+      "Tag": "태그",
+      "Measured": "실측값",
+      "Tolerance": "허용 오차",
+      "Comment": "메모"
     },
     "tr": {
       "Plan annotations": "Plan açıklamaları",
@@ -103,7 +139,13 @@
       "Length": "Uzunluk",
       "Divisions": "Bölmeler",
       "Level": "Kot",
-      "Text size": "Metin boyutu"
+      "Text size": "Metin boyutu",
+      "Height point, survey": "Yükseklik noktası, ölçüm",
+      "A spot where the surveyor measures a height, for example in a room with a sloping ceiling. The survey form for rooms gets a field for it.": "Ölçümü yapan kişinin bir yüksekliği ölçtüğü yer, örneğin tavanı eğimli bir odada. Odalar için ölçüm formunda bunun için bir alan olur.",
+      "Tag": "Etiket",
+      "Measured": "Ölçülen",
+      "Tolerance": "Tolerans",
+      "Comment": "Yorum"
     }
   },
   "objects": [
@@ -199,6 +241,52 @@
           ]
         },
         { "text": { "x": "size * 0.75", "y": "size * 0.2", "value": "{level}", "size": "size * 0.55" } }
+      ]
+    },
+    {
+      "kind": "survey.height",
+      "category": "annotation",
+      "label": "Height point, survey",
+      "description": "A spot where the surveyor measures a height, for example in a room with a sloping ceiling. The survey form for rooms gets a field for it.",
+      "params": [
+        {"key": "tag", "label": "Tag", "type": "string", "default": ""},
+        {"key": "measured", "label": "Measured", "type": "number", "default": 0, "unit": "length"},
+        {"key": "tolerance", "label": "Tolerance", "type": "number", "default": 30, "unit": "length"},
+        {"key": "comment", "label": "Comment", "type": "string", "default": ""},
+        {"key": "size", "label": "Size", "type": "number", "default": 300, "unit": "length"}
+      ],
+      "draw": [
+        { "ellipse": { "cx": 0, "cy": 0, "rx": "size / 2", "ry": "size / 2" } },
+        {
+          "closed": true,
+          "fill": "#1f1f1f",
+          "path": [
+            [0, 0],
+            ["1 * size / 2", 0],
+            ["0.9659 * size / 2", "-0.2588 * size / 2"],
+            ["0.866 * size / 2", "-0.5 * size / 2"],
+            ["0.7071 * size / 2", "-0.7071 * size / 2"],
+            ["0.5 * size / 2", "-0.866 * size / 2"],
+            ["0.2588 * size / 2", "-0.9659 * size / 2"],
+            [0, "-1 * size / 2"]
+          ]
+        },
+        {
+          "closed": true,
+          "fill": "#1f1f1f",
+          "path": [
+            [0, 0],
+            ["-1 * size / 2", 0],
+            ["-0.9659 * size / 2", "0.2588 * size / 2"],
+            ["-0.866 * size / 2", "0.5 * size / 2"],
+            ["-0.7071 * size / 2", "0.7071 * size / 2"],
+            ["-0.5 * size / 2", "0.866 * size / 2"],
+            ["-0.2588 * size / 2", "0.9659 * size / 2"],
+            [0, "1 * size / 2"]
+          ]
+        },
+        {"when": "tag != ''", "text": {"x": "size * 0.75", "y": "-size * 0.35", "value": "{tag}", "size": "size * 0.55"}},
+        {"when": "measured > 0", "text": {"x": "size * 0.75", "y": "size * 0.35", "value": "{measured} mm", "size": "size * 0.55"}}
       ]
     }
   ]

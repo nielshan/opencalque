@@ -64,6 +64,9 @@ def main():
     doc = read_json(args.drawing)
     nodes = doc["nodes"]
     dims = {i: n for i, n in nodes.items() if n.get("type") == "dimension"}
+    # Højdepunkter (parametric survey.height): værdierne ligger i props
+    heights = {i: n for i, n in nodes.items() if n.get("type") == "parametric" and n.get("kind") == "survey.height"}
+    dims.update(heights)
     out = args.out or re.sub(r"\.opencalque$", "", args.drawing) + "_opmaalt.opencalque"
     if os.path.abspath(out) == os.path.abspath(args.drawing):
         sys.exit("Den nye fil må ikke have samme navn som originalen.")
@@ -98,6 +101,8 @@ def main():
 
     for did, (raw, base) in values.items():
         node = dims[did]
+        if did in heights:
+            node = node.setdefault("props", {})
         if raw == "":
             if "measured" in node:
                 del node["measured"]
@@ -115,6 +120,8 @@ def main():
         n_meas += 1
     for did, (txt, base) in comments.items():
         node = dims[did]
+        if did in heights:
+            node = node.setdefault("props", {})
         if txt == "":
             if "comment" in node:
                 del node["comment"]

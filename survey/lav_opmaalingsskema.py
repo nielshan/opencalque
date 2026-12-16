@@ -40,7 +40,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tekster import TEXTS, LANGUAGES  # noqa: E402
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
-from reportlab.lib.colors import Color, black, white
+from reportlab.lib.colors import Color, HexColor, black, white
 from reportlab.pdfgen import canvas
 
 PAGE_W, PAGE_H = A4
@@ -1427,6 +1427,8 @@ def help_block(c, kind, y):
     lines = list(TEXTS[LANG]["help_" + kind])
     if kind == "doervindue" and not OPTS.get("uden_hoejde"):
         lines[-1] += " " + T("help_height")
+    if kind == "rum" and OPTS.get("has_heights"):
+        lines.append(T("help_heights"))
     for ln in lines:
         for part in wrap(c, ln, "Helvetica", 9, CONTENT_W):
             y -= 4.5 * mm
@@ -1537,7 +1539,10 @@ def page_room(c, title, world, room, rooms, tint, measures, page_no, total, cont
     clip_to(c, box)
     draw_plan(c, view, world, rooms, room_tint=tint, room_polys=(room.polys if room and room.polys and not room.leaked else None))
     for m in allm:
-        draw_dimension(c, view, m)
+        if m.get("kind") == "height":
+            draw_height(c, view, m)
+        else:
+            draw_dimension(c, view, m)
     c.restoreState()
     box_frame(c, box)
     caption(c, view, box)
@@ -1558,6 +1563,95 @@ def page_control(c, title, world, rooms, allctl, measures, page_no, total, conti
     draw_table(c, box[1] - 10 * mm, rows, ROW_H, T("control_title"))
     footer(c, f"{T('title_rum')} - {title}", page_no, total)
     c.showPage()
+
+
+# ------------------------------------------------------------ højdepunkter (survey.height)
+HEIGHT_KIND = "survey.height"
+
+
+def height_points(doc, items):
+    """Mærker af typen survey.height (Height point, survey), uanset lag."""
+    out = []
+    for n in items:
+        if n.get("type") != "parametric" or n.get("kind") != HEIGHT_KIND:
+            continue
+        p = (float(n.get("x", 0)), float(n.get("y", 0)))
+        props = n.get("props") or {}
+        col = ((doc.get("layers") or {}).get(n.get("layer")) or {}).get("color")
+        out.append(dict(node=n, id=n["id"], kind="height", length=0.0, a=p, b=p, a2=p, b2=p, u=(1.0, 0.0),
+                        label=(str(props.get("tag") or "").strip() or None), desc=None, color=col, group=None))
+    out.sort(key=lambda m: m["node"].get("order", ""))
+    return out
+
+
+def height_position(m, bbox):
+    if not bbox:
+        return T("hpos_mid") + " " + T("in_room")
+    w = max(bbox[2] - bbox[0], 1)
+    h = max(bbox[3] - bbox[1], 1)
+    fx = (m["a"][0] - bbox[0]) / w
+    fy = (m["a"][1] - bbox[1]) / h
+    parts = []
+    if fy < 0.33:
+        parts.append(T("hpos_top"))
+    elif fy > 0.67:
+        parts.append(T("hpos_bottom"))
+    if fx < 0.33:
+        parts.append(T("hpos_left"))
+    elif fx > 0.67:
+        parts.append(T("hpos_right"))
+    return " ".join(parts or [T("hpos_mid")]) + " " + T("in_room")
+
+
+def assign_heights(rooms, heights, unassigned):
+    """Lægger hvert højdepunkt i det rum, det ligger i. Tag: eget tag, ellers H1, H2 ..."""
+    placed = {}
+    for m in heights:
+        room = next((r for r in rooms if not r.leaked and r.contains(*m["a"])), None)
+        (room.measures if room else unassigned).append(m)
+        placed.setdefault(room.id if room else None, (room, []))[1].append(m)
+    for room, ms in placed.values():
+        pool = room.measures if room else unassigned
+        used = {x["label"] for x in pool if x["label"]}
+        k = 1
+        for m in ms:
+            if not m["label"]:
+                while f"H{k}" in used:
+                    k += 1
+                m["label"] = f"H{k}"
+                used.add(m["label"])
+            m["desc"] = T("height_desc", pos=height_position(m, room.bbox if room else None)) if room else T("no_room_dim")
+
+
+def draw_height(c, view, m):
+    """Mærket tegnes som i OpenCalque (cirkel med to sorte kvarte); tagget står ved siden af."""
+    X, Y = view.pt(*m["a"])
+    r = 2.4 * mm
+    dark = HexColor("#1f1f1f")
+    c.saveState()
+    c.setStrokeColor(dark)
+    c.setFillColor(white)
+    c.setLineWidth(0.5)
+    c.circle(X, Y, r, stroke=1, fill=1)
+    c.setFillColor(dark)
+    for a0 in (0, 180):
+        p = c.beginPath()
+        p.moveTo(X, Y)
+        p.arcTo(X - r, Y - r, X + r, Y + r, startAng=a0, extent=90)
+        p.close()
+        c.drawPath(p, stroke=0, fill=1)
+    try:
+        color = readable(HexColor(m["color"])) if m.get("color") else BLUE
+    except Exception:
+        color = BLUE
+    tag = m["label"] or ""
+    w = c.stringWidth(tag, "Helvetica-Bold", 10) + 1.6 * mm
+    c.setFillColor(white)
+    c.rect(X + r + 0.8 * mm, Y - 1.4 * mm, w, 4.6 * mm, stroke=0, fill=1)
+    c.setFillColor(color)
+    c.setFont("Helvetica-Bold", 10)
+    c.drawString(X + r + 1.6 * mm, Y - 0.2 * mm, tag)
+    c.restoreState()
 
 
 def make_rum_pdf(out, title, world, rooms, unassigned, controls, source):
@@ -1590,7 +1684,7 @@ def make_rum_pdf(out, title, world, rooms, unassigned, controls, source):
                rooms=[], control=[])
     mrow = lambda m: dict(dimension_id=m["id"], label=m["label"], description=m["desc"],
                           field_measure="m_" + m["id"], field_comment="k_" + m["id"],
-                          planned_mm=round(m["length"], 1))
+                          **(dict(kind="height") if m.get("kind") == "height" else dict(planned_mm=round(m["length"], 1))))
     for r, ch in sections:
         meas = r.measures if r else unassigned
         man["rooms"].append(dict(room_id=r.id if r else None, name=r.name if r else T("other_measures"),
@@ -1995,10 +2089,14 @@ def run_type(kind, lang, doc, items, args, prefix, base_world_cache):
         ctrl_ids = layer_ids_any(doc, ["S.Room_control"])
         dims = dims_in(items, room_dim_ids)
         ctl = dims_in(items, ctrl_ids)
-        if not dims and not ctl:
-            warn("ingen dimensioner i S.Room / S.Room_control - springer rum-skemaet over")
+        heights = height_points(doc, items)
+        OPTS["has_heights"] = bool(heights)
+        if not dims and not ctl and not heights:
+            warn("ingen dimensioner i S.Room / S.Room_control og ingen højdepunkter - springer rum-skemaet over")
             return None
         unassigned = assign_dimensions(rooms, dims) if dims else []
+        if heights:
+            assign_heights(rooms, heights, unassigned)
         controls = number_list([dim_item(d) for d in ctl], "control", rooms, prefix="K")
         total, man = make_rum_pdf(out, title, world, rooms, unassigned, controls, args.tegning)
     else:
