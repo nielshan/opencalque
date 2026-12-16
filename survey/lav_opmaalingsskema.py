@@ -407,7 +407,47 @@ def make_rooms(world, room_nodes, poly_nodes):
         rooms.append(Room(node, p["name"], [ring],
                           (lambda R: (lambda x, y: point_in_poly(x, y, R)))(ring)))
     rooms.sort(key=lambda r: natural_key(r.name))
-    return rooms
+    ok = [r for r in rooms if r.point[0] is not None]
+    return route_sorted(ok, room_pos) + [r for r in rooms if r.point[0] is None]
+
+
+def route_order(pts):
+    """Rækkefølge (indeks) der følger en naturlig rute: start i hjørnet øverst til venstre,
+    gå altid til nærmeste næste punkt, og ret derefter lange spring ud (2-opt)."""
+    n = len(pts)
+    if n < 3:
+        return list(range(n))
+    d = lambda i, j: math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1])
+    start = min(range(n), key=lambda i: pts[i][0] + pts[i][1])
+    order, left = [start], set(range(n)) - {start}
+    while left:
+        nxt = min(left, key=lambda j: d(order[-1], j))
+        order.append(nxt)
+        left.discard(nxt)
+    improved, rounds = True, 0
+    while improved and rounds < 50:
+        improved, rounds = False, rounds + 1
+        for i in range(1, n - 1):
+            for j in range(i + 1, n):
+                a, b = order[i - 1], order[i]
+                c = order[j]
+                e = order[j + 1] if j + 1 < n else None
+                old = d(a, b) + (d(c, e) if e is not None else 0)
+                new = d(a, c) + (d(b, e) if e is not None else 0)
+                if new < old - 1e-6:
+                    order[i:j + 1] = reversed(order[i:j + 1])
+                    improved = True
+    return order
+
+
+def route_sorted(items, pos):
+    return [items[i] for i in route_order([pos(o) for o in items])]
+
+
+def room_pos(r):
+    if r.bbox:
+        return ((r.bbox[0] + r.bbox[2]) / 2, (r.bbox[1] + r.bbox[3]) / 2)
+    return r.point
 
 
 def next_label(k):
@@ -611,7 +651,7 @@ def assign_tags(items, prefix):
             used.add(o["tag"])
     auto = []
     missing = [o for o in items if not o["tag"]]
-    missing.sort(key=lambda o: (round(o["E0"][1] / 500), o["E0"][0]))
+    missing = route_sorted(missing, lambda o: ((o["E0"][0] + o["E1"][0]) / 2, (o["E0"][1] + o["E1"][1]) / 2))
     k = 1
     for o in missing:
         while f"{prefix}{k}" in used:
@@ -690,10 +730,11 @@ def compute_door(o, world, rooms):
 
 
 def assign_dims_to_openings(dims, openings):
-    """Hver dimension hører til den nærmeste dør/det nærmeste vindue (højst 1,5 m væk)."""
+    """Hver dimension hører til den dør/det vindue, som en af dens ender er nærmest (højst 1,5 m væk)."""
     for d in dims:
         di = dim_item(d)
-        pts = [di["a"], di["b"], ((di["a"][0] + di["b"][0]) / 2, (di["a"][1] + di["b"][1]) / 2)]
+        # kun målets ender tæller: midten af et langt mål kan ligge midt i en anden dør og stjæle målet
+        pts = [di["a"], di["b"]]
         best = None
         for o in openings:
             dist = min(_dist_pt_seg(p, o["E0"], o["E1"]) for p in pts)
@@ -2101,8 +2142,8 @@ def run_type(kind, lang, doc, items, args, prefix, base_world_cache):
         auto = assign_tags(doors, T("tag_door")) + assign_tags(wins, T("tag_window"))
         if auto:
             warn(T("warn_untagged", n=len(auto), tags=", ".join(o["tag"] for o in auto)))
-        items_all = sorted(doors, key=lambda o: natural_key(o["tag"])) + \
-            sorted(wins, key=lambda o: natural_key(o["tag"]))
+        mid = lambda o: ((o["E0"][0] + o["E1"][0]) / 2, (o["E0"][1] + o["E1"][1]) / 2)
+        items_all = route_sorted(doors, mid) + route_sorted(wins, mid)
         for o in items_all:
             compute_door(o, world, rooms)
             set_measure_side(o)
