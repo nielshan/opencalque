@@ -1703,9 +1703,14 @@ def make_rum_pdf(out, title, world, rooms, unassigned, controls, source):
 
 
 # ============================================== LISTE-PDF (murtykkelse, facade)
+def group_key(m):
+    """Mål i samme OpenCalque-gruppe hører sammen; ellers mål med samme startpunkt (baseline)."""
+    return ("g", m["ogroup"]) if m.get("ogroup") else (round(m["a"][0]), round(m["a"][1]))
+
+
 def list_groups(kind, ms):
-    """Facade: mål med samme startpunkt (baseline) er en gruppe. Alle andre mål står alene."""
-    key = lambda m: (round(m["a"][0]), round(m["a"][1]))
+    """Facade: mål i samme OpenCalque-gruppe (eller med samme startpunkt) er en gruppe og står på samme side."""
+    key = group_key
     cnt = {}
     for m in ms:
         cnt[key(m)] = cnt.get(key(m), 0) + 1
@@ -1938,6 +1943,17 @@ def dims_in(items, ids):
     return ds
 
 
+def top_group(nodes, node):
+    """Det øverste OpenCalque-gruppe-id, målet ligger i (undergrupper regnes med), ellers None."""
+    top, cur, guard = None, node.get("parent"), 0
+    while cur and guard < 50:
+        p = nodes.get(cur)
+        if not p or p.get("type") != "group":
+            break
+        top, cur, guard = cur, p.get("parent"), guard + 1
+    return top
+
+
 def dim_item(d):
     a, b, a2, b2, L, u = dim_geometry(d)
     meta = d.get("meta") or {}
@@ -1956,7 +1972,8 @@ def rooms_at(rooms, x, y):
 
 def number_list(ms, kind, rooms, prefix=""):
     """Nummererer mål 1,2,... (evt. med præfiks) og skriver beskrivelser. Mål med fælles start grupperes."""
-    gkey = lambda m: (round(m["a"][0]), round(m["a"][1]))
+    gkey = group_key if kind == "facade" else (lambda m: (round(m["a"][0]), round(m["a"][1])))
+    bkey = lambda m: (round(m["a"][0]), round(m["a"][1]))
     counts = {}
     for m in ms:
         counts[gkey(m)] = counts.get(gkey(m), 0) + 1
@@ -1967,13 +1984,21 @@ def number_list(ms, kind, rooms, prefix=""):
             if k in seen:
                 continue
             seen.add(k)
-            ordered += [x for x in ms if gkey(x) == k]
+            members = [x for x in ms if gkey(x) == k]
+            first = {}
+            for x in members:
+                first.setdefault(bkey(x), len(first))
+            members.sort(key=lambda x: first[bkey(x)])   # mål fra samme nulpunkt står samlet
+            ordered += members
         else:
             ordered.append(m)
+    bcounts = {}
+    for m in ms:
+        bcounts[bkey(m)] = bcounts.get(bkey(m), 0) + 1
     groups = {}
     for m in ordered:
-        k = gkey(m)
-        if counts[k] > 1 and kind in ("facade", "control") and k not in groups:
+        k = bkey(m)
+        if bcounts[k] > 1 and kind in ("facade", "control") and k not in groups:
             groups[k] = f"N{len(groups) + 1}"
     if kind == "facade":
         letters = lambda n: chr(65 + n % 26) * (n // 26 + 1)
@@ -1993,8 +2018,8 @@ def number_list(ms, kind, rooms, prefix=""):
         o = orient_key(m["u"])
         if kind == "facade":
             d = T("fac_" + o)
-            if gkey(m) in groups:
-                d += " (" + T("zero_group", g=groups[gkey(m)]) + ")"
+            if bkey(m) in groups:
+                d += " (" + T("zero_group", g=groups[bkey(m)]) + ")"
         elif kind == "control":
             d = T("control_" + o)
             names, L = [], m["length"]
@@ -2113,7 +2138,11 @@ def run_type(kind, lang, doc, items, args, prefix, base_world_cache):
         if not dims:
             warn(f"ingen dimensioner i laget {TYPES[kind]['layers'][0]} - springer {kind} over")
             return None
-        ms = number_list([dim_item(d) for d in dims], kind, rooms)
+        ms = [dim_item(d) for d in dims]
+        if kind == "facade":
+            for m in ms:
+                m["ogroup"] = top_group(doc.get("nodes") or {}, m["node"])
+        ms = number_list(ms, kind, rooms)
         total, man = make_list_pdf(out, kind, title, world, rooms, ms, args.tegning)
     save_manifest(out[:-4] + "_manifest.json", man)
     return f"{out} ({total} sider)"
