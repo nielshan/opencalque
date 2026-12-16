@@ -472,7 +472,7 @@ def assign_dimensions(rooms, dims):
             if votes:
                 room = by_key[max(votes, key=votes.get)]
         m = dict(node=d, id=d["id"], length=L, a=a, b=b, a2=a2, b2=b2, u=u,
-                 label=meta.get("label"), desc=meta.get("description"))
+                 label=own_tag(d, meta), desc=meta.get("description"))
         (room.measures if room else unassigned).append(m)
     for r in rooms:
         r.measures.sort(key=lambda m: m["node"].get("order", ""))
@@ -578,6 +578,11 @@ def leaf_shapes(o):
             arc.append((H[0] + dd[0] * L, H[1] + dd[1] * L))
         out.append(dict(H=H, d=d, L=L, tip=(H[0] + d[0] * L, H[1] + d[1] * L), arc=arc))
     return out
+
+
+def own_tag(d, meta):
+    """Tag skrevet på målet i OpenCalque (Survey > Tag) har forrang; ellers meta.label; ellers laver scriptet et."""
+    return str(d.get("surveyTag") or d.get("tag") or "").strip() or meta.get("label")
 
 
 def clean_tag(n):
@@ -1379,6 +1384,10 @@ def draw_table(c, top, rows, row_h, tip_name):
             c.drawString(xs[1] + 2 * mm, ty, ln)
             ty -= 10.4
         c.drawRightString(xs[3] - 2 * mm, y + row_h / 2 - 1.5 * mm, "mm")
+        # skjult felt med målets tag, så indlæsningen kan skrive tagget tilbage i OpenCalque-filen
+        c.acroForm.textfield(name="t_" + r["m"][2:], x=xs[0], y=y, width=1, height=1, value=str(r["label"]),
+                             borderWidth=0, borderColor=None, fillColor=None, fieldFlags="readOnly",
+                             annotationFlags="hidden", fontSize=1)
         text_field(c, r["m"], xs[2] + 1 * mm, y + 1 * mm, cols[2] - 11 * mm, row_h - 2 * mm,
                    f"{tip_name} - {r['label']} (mm)", size=12, maxlen=20)
         text_field(c, r["k"], xs[3] + 1 * mm, y + 1 * mm, cols[3] - 2 * mm, row_h - 2 * mm,
@@ -1933,7 +1942,7 @@ def dim_item(d):
     a, b, a2, b2, L, u = dim_geometry(d)
     meta = d.get("meta") or {}
     return dict(node=d, id=d["id"], length=L, a=a, b=b, a2=a2, b2=b2, u=u,
-                label=meta.get("label"), desc=meta.get("description"))
+                label=own_tag(d, meta), desc=meta.get("description"))
 
 
 def orient_key(u):

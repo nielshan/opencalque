@@ -573,6 +573,7 @@ export const NodeSchema = z
         b: Vec2Schema,
         offset: z.number().describe('Signed distance from the measured points to the dimension line.'),
         text: z.string().optional().describe('Replaces the measured value when set.'),
+        surveyTag: z.string().optional().describe('A short name for the measurement, such as A or Vestmur. The survey forms print it on the dimension and by its fields. Left out, the form gives the dimension a letter itself.'),
         measured: z.number().optional().describe('What was measured on site, in mm, to compare with the drawn length. Left out when nothing was measured.'),
         tolerance: z.number().nonnegative().optional().describe('How far, in mm, a measured value may be from the drawn length and still be within tolerance: the text is green within it and red outside it. 30 when left out.'),
         comment: z.string().optional().describe('What the surveyor wrote about the measurement on site. It is not drawn.'),

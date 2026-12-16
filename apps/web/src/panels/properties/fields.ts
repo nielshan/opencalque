@@ -202,6 +202,7 @@ export const DIMENSION: FieldSpec[] = [
   { ...num('extension.strokeWidth', msg('Weight'), undefined, msg('Extension lines')), optional: true },
   { path: 'extension.dash', label: msg('Dashed'), type: 'dash', section: msg('Extension lines') },
   len('extensionGap', msg('Gap'), 0, msg('Extension lines')),
+  { path: 'surveyTag', label: msg('Tag'), type: 'string', section: msg('Survey'), optional: true },
   { ...len('measured', msg('Measured'), undefined, msg('Survey')), optional: true },
   { ...len('tolerance', msg('Tolerance'), undefined, msg('Survey')), optional: true },
   { path: 'comment', label: msg('Comment'), type: 'string', section: msg('Survey'), optional: true },

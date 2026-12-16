@@ -73,6 +73,7 @@ def main():
 
     log, n_meas, n_comm = [], 0, 0
     values, comments, other = {}, {}, []
+    tags = {}
     info = {}
     for pdf in args.pdf:
         fields = read_fields(pdf)
@@ -81,6 +82,11 @@ def main():
             if fields.get(key, "").strip():
                 info.setdefault(base, {})[key] = fields[key].strip()
         for name, val in fields.items():
+            tm = re.fullmatch(r"t_(.+)", name)
+            if tm:
+                if tm.group(1) in dims and val.strip():
+                    tags[tm.group(1)] = val.strip()
+                continue
             m = re.fullmatch(r"([mk])_(.+)", name)
             if not m:
                 if re.match(r"dk?_", name) and val.strip():
@@ -130,10 +136,23 @@ def main():
         node["comment"] = txt
         n_comm += 1
 
+    n_tag = 0
+    for did, tag in tags.items():
+        node = dims[did]
+        if did in heights:
+            node = node.setdefault("props", {})
+        key = "tag" if did in heights else "surveyTag"   # højdepunktets tag ligger i props; målets i surveyTag
+        if node.get(key) != tag:
+            n_tag += 1
+        node[key] = tag
+        if key == "surveyTag":
+            node.pop("tag", None)   # ældre filer: OpenCalque fjerner et løst "tag" ved indlæsning
+
     with open(out, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, indent=2)
 
     print(f"Indlæste {n_meas} opmålte værdier og {n_comm} kommentarer fra {len(args.pdf)} PDF'er.")
+    print(f"Skrev {n_tag} nye eller ændrede tags i tegningen.")
     print(f"Ny tegning: {out}")
     for ln in log:
         print(ln)
