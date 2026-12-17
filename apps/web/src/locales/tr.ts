@@ -1373,6 +1373,7 @@ export const tr: Record<string, string> = {
   "No dimension styles yet": "Henüz ölçü stili yok",
   "No AI provider set up": "Ayarlanmış bir yapay zekâ sağlayıcısı yok",
   "changes width and height apart": "genişliği ve yüksekliği ayrı ayrı değiştirir",
+  "A measured dimension is green when it is this close to the drawn length, red when it is further off. A dimension can have a tolerance of its own.": "Ölçülen bir ölçü, çizilen uzunluğa bu kadar yakınsa yeşil, daha uzaksa kırmızıdır. Bir ölçünün kendi toleransı olabilir.",
   "Grid": "Izgara",
   "Changes with the zoom": "Yakınlaştırmaya göre değişir",
   "Always the same": "Hep aynı",

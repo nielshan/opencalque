@@ -685,6 +685,7 @@ export const NodeSchema = z
 export const DrawingSettingsSchema = z.object({
   system: z.enum(['metric', 'imperial']).optional().describe("'imperial': areas in square feet, and the lengths, volumes and thicknesses of tables of quantities in feet and inches. Defaults to 'metric' (square metres, metres)."),
   decimal: z.enum(['.', ',']).optional().describe("The decimal separator of the areas, tables and dimensions. Defaults to '.'."),
+  tolerance: z.number().nonnegative().optional().describe('How far, in mm, a measured dimension may be from its drawn length and still be green, for every dimension that has no tolerance of its own. 30 when left out.'),
   site: z
     .object({
       latitude: z.number().min(-90).max(90).describe('In degrees, north positive: 48.857 for Paris.'),

@@ -1373,6 +1373,7 @@ export const ko: Record<string, string> = {
   "No dimension styles yet": "아직 치수 스타일이 없습니다",
   "No AI provider set up": "설정된 AI 제공자가 없습니다",
   "changes width and height apart": "너비와 높이를 따로 바꿉니다",
+  "A measured dimension is green when it is this close to the drawn length, red when it is further off. A dimension can have a tolerance of its own.": "측정한 치수는 그려진 길이와의 차이가 이 값 이내이면 녹색, 더 크면 빨간색입니다. 치수마다 별도의 허용 오차를 둘 수 있습니다.",
   "Grid": "그리드",
   "Changes with the zoom": "확대/축소에 맞춤",
   "Always the same": "항상 같음",

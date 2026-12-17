@@ -1373,6 +1373,7 @@ export const ja: Record<string, string> = {
   "No dimension styles yet": "寸法スタイルはまだありません",
   "No AI provider set up": "AI プロバイダーが設定されていません",
   "changes width and height apart": "幅と高さを別々に変えます",
+  "A measured dimension is green when it is this close to the drawn length, red when it is further off. A dimension can have a tolerance of its own.": "実測した寸法は、描かれた長さとの差がこの値以内なら緑、それを超えると赤になります。寸法ごとに個別の許容差も設定できます。",
   "Grid": "グリッド",
   "Changes with the zoom": "ズームに合わせる",
   "Always the same": "常に同じ",

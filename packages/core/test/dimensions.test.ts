@@ -198,3 +198,17 @@ describe('the colour of a measured dimension', () => {
     }
   })
 })
+describe('the tolerance of the drawing', () => {
+  const drawnWith = (tolerance: number | null, extra: object) =>
+    text(applyOps(createDocument(), [{ op: 'set_document', settings: { tolerance } }, dimension('m', extra)]), 'm')
+
+  it('replaces the 30 mm for every dimension that has none of its own', () => {
+    expect(drawnWith(10, { measured: 2465 })).toMatchObject({ stroke: '#cf222e' })
+    expect(drawnWith(50, { measured: 2465 })).toMatchObject({ stroke: '#1a7f37' })
+  })
+
+  it('gives way to the tolerance of the dimension itself, and null gives back 30', () => {
+    expect(drawnWith(50, { measured: 2465, tolerance: 2 })).toMatchObject({ stroke: '#cf222e' })
+    expect(drawnWith(null, { measured: 2530 })).toMatchObject({ stroke: '#1a7f37' })
+  })
+})

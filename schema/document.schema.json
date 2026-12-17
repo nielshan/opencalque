@@ -7785,6 +7785,11 @@
             ","
           ]
         },
+        "tolerance": {
+          "description": "How far, in mm, a measured dimension may be from its drawn length and still be green, for every dimension that has no tolerance of its own. 30 when left out.",
+          "type": "number",
+          "minimum": 0
+        },
         "site": {
           "description": "Where the building stands, for where the sun is (\"sun\"). Left out, a sun takes Paris.",
           "type": "object",

@@ -1373,6 +1373,7 @@ export const es: Record<string, string> = {
   "No dimension styles yet": "Aún no hay estilos de cota",
   "No AI provider set up": "No hay ningún proveedor de IA configurado",
   "changes width and height apart": "cambia el ancho y el alto por separado",
+  "A measured dimension is green when it is this close to the drawn length, red when it is further off. A dimension can have a tolerance of its own.": "Una cota medida es verde si está así de cerca de la longitud dibujada, y roja si se aleja más. Una cota puede tener su propia tolerancia.",
   "Grid": "Cuadrícula",
   "Changes with the zoom": "Cambia con el zoom",
   "Always the same": "Siempre la misma",

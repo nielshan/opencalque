@@ -106,6 +106,36 @@ function GridSettings({ grid }: { grid: GridSetting | undefined }) {
 }
 
 /**
+ * How far a measured dimension may be from its drawn length and still be green: one tolerance for
+ * the whole drawing, which a dimension's own tolerance (Survey) overrides. Empty gives back 30 mm.
+ */
+function ToleranceSettings({ tolerance }: { tolerance: number | undefined }) {
+  usePrefs((prefs) => prefs.unit)
+  const shown = tolerance ?? 30
+  return (
+    <section>
+      <h3>{t('Survey')}</h3>
+      <label className="pref-field">
+        <span>{t('Tolerance')}</span>
+        <input
+          key={`tolerance ${shown} ${formatLength(shown)}`}
+          defaultValue={formatLength(shown)}
+          onBlur={(e) => {
+            const value = e.target.value.trim() === '' ? 30 : parseLength(e.target.value)
+            if (value !== null && Number.isFinite(value) && value >= 0) {
+              if (value !== shown) apply([{ op: 'set_document', settings: { tolerance: value === 30 ? null : value } }])
+              else e.target.value = formatLength(shown)
+            } else e.target.value = formatLength(shown)
+          }}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+      </label>
+      <p className="hint">{t('A measured dimension is green when it is this close to the drawn length, red when it is further off. A dimension can have a tolerance of its own.')}</p>
+    </section>
+  )
+}
+
+/**
  * What belongs to the drawing rather than to one object or to the user: what it says about itself
  * in title blocks, how the title blocks of all its sheets are laid out, and the grid it is drawn
  * on. How it writes its numbers is not here: it is the user's, from the preferences (`followNumbers`).
@@ -157,6 +187,7 @@ export function DrawingSettingsWindow() {
           </label>
           <p className="hint">{t('Shown in the title block of every sheet, and where a text says {project}, {client}, {address} or {author}.')}</p>
         </section>
+        <ToleranceSettings key={doc.id} tolerance={doc.settings?.tolerance} />
         <GridSettings key={doc.id} grid={doc.settings?.grid} />
       </div>
     </div>

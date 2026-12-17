@@ -1373,6 +1373,7 @@ export const de: Record<string, string> = {
   "No dimension styles yet": "Noch keine Bemaßungsstile",
   "No AI provider set up": "Kein KI-Anbieter eingerichtet",
   "changes width and height apart": "ändert Breite und Höhe getrennt",
+  "A measured dimension is green when it is this close to the drawn length, red when it is further off. A dimension can have a tolerance of its own.": "Ein gemessenes Maß ist grün, wenn es so nah an der gezeichneten Länge liegt, und rot, wenn es weiter abweicht. Ein Maß kann eine eigene Toleranz haben.",
   "Grid": "Raster",
   "Changes with the zoom": "Passt sich dem Zoom an",
   "Always the same": "Immer gleich",

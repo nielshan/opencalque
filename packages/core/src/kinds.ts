@@ -780,7 +780,7 @@ function dimensionPrimitives(node: NodeOf<'dimension'>, drawing?: DrawingSetting
   })()
     // Green when what was measured is within the tolerance of the drawn length, red when it is not.
   const verdict =
-    node.measured === undefined || node.text ? undefined : Math.abs(node.measured - length) <= (node.tolerance ?? 30) + 1e-6 ? '#1a7f37' : '#cf222e'
+    node.measured === undefined || node.text ? undefined : Math.abs(node.measured - length) <= (node.tolerance ?? drawing?.tolerance ?? 30) + 1e-6 ? '#1a7f37' : '#cf222e'
   
   const textWidth = (text: string) => text.length * size * 0.55
   const width = textWidth(label)

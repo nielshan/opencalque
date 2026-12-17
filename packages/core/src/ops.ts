@@ -68,7 +68,7 @@ export type Op =
   | { op: 'update_preset'; id: string; patch: Record<string, unknown> }
   | { op: 'remove_preset'; id: string }
   | { op: 'add_asset'; asset: Omit<Asset, 'id'> & { id?: string } }
-  | { op: 'set_document'; name?: string; info?: Record<string, string | null>; settings?: { system?: 'metric' | 'imperial' | null; decimal?: '.' | ',' | null; titleBlock?: { layout?: 'corner' | 'strip'; labels?: Record<string, string> } | null; grid?: { spacing: number; divisions?: number } | null; site?: { latitude: number; longitude: number; timeZone?: string } | null } }
+  | { op: 'set_document'; name?: string; info?: Record<string, string | null>; settings?: { system?: 'metric' | 'imperial' | null; decimal?: '.' | ',' | null; tolerance?: number | null; titleBlock?: { layout?: 'corner' | 'strip'; labels?: Record<string, string> } | null; grid?: { spacing: number; divisions?: number } | null; site?: { latitude: number; longitude: number; timeZone?: string } | null } }
 
 const patch = z
   .record(z.string(), z.unknown())
@@ -127,6 +127,7 @@ export const OpSchema = z.discriminatedUnion('op', [
         .object({
           system: z.enum(['metric', 'imperial']).nullable().optional(),
           decimal: z.enum(['.', ',']).nullable().optional(),
+          tolerance: z.number().nonnegative().nullable().optional(),
           titleBlock: z.object({ layout: z.enum(['corner', 'strip']).optional(), labels: z.record(z.string(), z.string()).optional() }).nullable().optional(),
           grid: z.object({ spacing: z.number(), divisions: z.number().int().optional() }).nullable().optional(),
           site: z.object({ latitude: z.number(), longitude: z.number(), timeZone: z.string().optional() }).nullable().optional(),
@@ -627,8 +628,14 @@ function applyOp(d: Document, op: Op, batch: Batch): void {
             else settings[key] = siteSetting(value)
             continue
           }
+          if (key === 'tolerance') {
+            if (value === null || value === undefined) delete settings[key]
+            else if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new OpError(`The setting "tolerance" is a length in mm, 0 or more, not ${JSON.stringify(value)}.`)
+            else settings[key] = value
+            continue
+          }
           const allowed = key === 'system' ? ['metric', 'imperial'] : key === 'decimal' ? ['.', ','] : null
-          if (!allowed) throw new OpError(`Unknown drawing setting "${key}". Use system, decimal, titleBlock, grid or site.`)
+          if (!allowed) throw new OpError(`Unknown drawing setting "${key}". Use system, decimal, tolerance, titleBlock, grid or site.`)
           if (value === null || value === undefined) delete settings[key]
           else if (typeof value !== 'string' || !allowed.includes(value)) throw new OpError(`The setting "${key}" is ${allowed.map((one) => `"${one}"`).join(' or ')}, not "${String(value)}".`)
           else settings[key] = value

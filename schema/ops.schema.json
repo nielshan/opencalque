@@ -570,6 +570,17 @@
                   }
                 ]
               },
+              "tolerance": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "titleBlock": {
                 "anyOf": [
                   {

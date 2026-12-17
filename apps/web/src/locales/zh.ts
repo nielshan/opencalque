@@ -1373,6 +1373,7 @@ export const zh: Record<string, string> = {
   "No dimension styles yet": "尚无标注样式",
   "No AI provider set up": "尚未设置 AI 服务提供方",
   "changes width and height apart": "分别改变宽度和高度",
+  "A measured dimension is green when it is this close to the drawn length, red when it is further off. A dimension can have a tolerance of its own.": "实测的尺寸与图上长度相差在此范围内显示为绿色，超出则为红色。每个尺寸也可以有自己的公差。",
   "Grid": "网格",
   "Changes with the zoom": "随缩放变化",
   "Always the same": "始终相同",
