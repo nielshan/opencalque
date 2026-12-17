@@ -474,51 +474,125 @@ def draw_table(c, top, rows, title, spec_title, spec_answer="Svar"):
     return y
 
 
-def build(spec, out):
+HEAD_H = 8 * mm          # tabellens overskriftsrække
+SUB_H = 12 * mm          # en underoverskrift med luft over og under
+BOTTOM = 16 * mm + 8 * mm
+OTHER_TOP = PAGE_H - MARGIN - 16 * mm
+
+
+def make_blocks(rows):
+    """Underoverskrifter, billeder og tabeller i den rækkefølge, de står. Spørgsmål lige efter hinanden er én tabel."""
+    blocks = []
+    for r in rows:
+        if "section" in r:
+            blocks.append(("sub", r))
+        elif "image" in r or "images" in r:
+            blocks.append(("img", r))
+        else:
+            if blocks and blocks[-1][0] == "tab":
+                blocks[-1][1].append(r)
+            else:
+                blocks.append(("tab", [r]))
+    return blocks
+
+
+def render(c, spec, total):
+    """Tegner hele formularen. Er total None, tælles kun siderne (tegningen kasseres)."""
     title = spec.get("title", "Formular")
     subtitle = spec.get("subtitle", "")
+    help_lines = spec.get("help", [])
+    answer = spec.get("answer_label", "Svar")
+    blocks = make_blocks(spec["rows"])
+    page = 1
+    draw_heading(c, title, subtitle, False)
+    y = PAGE_H - MARGIN - 24 * mm
+    if spec.get("header_fields", True):
+        header_fields(c, y)
+        y -= 8 * mm
+    if help_lines:
+        y = draw_help(c, help_lines, y - 2 * mm) - 2 * mm
+    y -= 2 * mm
+    fresh = False     # sand lige efter et sideskift
+
+    def new_page():
+        nonlocal page, y, fresh
+        footer(c, title, page, total or page)
+        c.showPage()
+        page += 1
+        draw_heading(c, title, subtitle, True)
+        y = OTHER_TOP
+        fresh = True
+
+    for bi, (kind, item) in enumerate(blocks):
+        if kind == "sub":
+            nxt = blocks[bi + 1] if bi + 1 < len(blocks) else None
+            need = SUB_H
+            if nxt:
+                need += (image_row_height(nxt[1]) if nxt[0] == "img" else HEAD_H + row_height(nxt[1][0]))
+            if y - need < BOTTOM and not fresh:
+                new_page()
+            c.setFillColor(black)
+            c.setFont("Helvetica-Bold", 13)
+            c.drawString(MARGIN, y - 8 * mm, item["section"])
+            y -= SUB_H
+            fresh = False
+        elif kind == "img":
+            h = image_row_height(item)
+            if y - h < BOTTOM and not fresh:
+                new_page()
+            draw_image_row(c, item, y - h, h)
+            y -= h + 1 * mm
+            fresh = False
+        else:
+            rows = list(item)
+            while rows:
+                avail = y - BOTTOM - HEAD_H
+                take, used = [], 0
+                for r in rows:
+                    h = row_height(r)
+                    if used + h > avail and (take or not fresh):
+                        break
+                    take.append(r)
+                    used += h
+                if not take:
+                    new_page()
+                    continue
+                if not rows[len(take):] or True:
+                    pass
+                draw_table(c, y, take, title, title, answer)
+                y -= HEAD_H + used + 3 * mm
+                rows = rows[len(take):]
+                fresh = False
+                if rows:
+                    new_page()
+    footer(c, title, page, total or page)
+    c.showPage()
+    return page
+
+
+def build(spec, out):
+    import io
+    title = spec.get("title", "Formular")
     rows = spec["rows"]
     ids = [str(r["id"]) for r in rows if "id" in r]
     if len(set(ids)) != len(ids):
         sys.exit("Fejl: to rækker har samme id")
-    help_lines = spec.get("help", [])
-    has_header = spec.get("header_fields", True)
-    top1 = PAGE_H - MARGIN - 24 * mm
-    if has_header:
-        top1 -= 8 * mm
-    if help_lines:
-        n = sum(len(wrap(canvas.Canvas(os.devnull), ln, "Helvetica", 9, CONTENT_W)) for ln in help_lines)
-        top1 -= 8 * mm + n * 4.5 * mm
-    top1 -= 4 * mm
-    other = PAGE_H - MARGIN - 16 * mm
-    bottom = 16 * mm + 8 * mm
-    pages = paginate(rows, top1 - 8 * mm, other - 8 * mm, bottom)
+    if not ids:
+        sys.exit("Fejl: formularen har ingen sp\u00f8rgsm\u00e5l")
+    total = render(canvas.Canvas(io.BytesIO(), pagesize=A4), spec, None)
     c = canvas.Canvas(out, pagesize=A4)
     c.setTitle(title)
-    c.setAuthor("OpenCalque opmålingsskema")
-    for pi, chunk in enumerate(pages):
-        draw_heading(c, title, subtitle, pi > 0)
-        y = PAGE_H - MARGIN - 24 * mm
-        if pi == 0:
-            if has_header:
-                header_fields(c, y)
-                y -= 8 * mm
-            if help_lines:
-                y = draw_help(c, help_lines, y - 2 * mm) - 4 * mm
-            draw_table(c, y, chunk, title, title, spec.get("answer_label", "Svar"))
-        else:
-            draw_table(c, other, chunk, title, title, spec.get("answer_label", "Svar"))
-        footer(c, title, pi + 1, len(pages))
-        c.showPage()
+    c.setAuthor("OpenCalque opm\u00e5lingsskema")
+    render(c, spec, total)
     c.save()
-    man = dict(source=spec.get("_source"), lang=LANG, pages=len(pages),
+    man = dict(source=spec.get("_source"), lang=LANG, pages=total,
                rows=[dict(id=str(r["id"]), label=str(r.get("label", r["id"])), text=r.get("text", ""),
                           type=r.get("type", "mm"), field_answer="s_" + str(r["id"]),
                           field_comment="k_" + str(r["id"]) if r.get("comment", True) else None)
                      for r in rows if "id" in r])
     with open(os.path.splitext(out)[0] + "_manifest.json", "w", encoding="utf-8") as f:
         json.dump(man, f, ensure_ascii=False, indent=2)
-    return len(pages)
+    return total
 
 
 def main():
